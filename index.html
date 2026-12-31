@@ -6629,8 +6629,17 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!payload?.santri) { clearWaliSession(); return; }
       state.activeSantri = mapWaliDataSantri(payload.santri);
       await loadSantriSubData(state.activeSantri, payload);
-      applySessionShell();
-      renderCurrentModule();
+
+      // Pemulihan sesi setelah refresh memakai transisi masuk yang sama
+      // dengan login normal, agar Dashboard tidak muncul mendadak/berantakan.
+      await geserMasukDasbor(() => {
+        state.currentPage = 'dashboard';
+        state.slideModuleKey = null;
+        state.navHistory = ['dashboard'];
+        state.scrollPositions = {};
+        applySessionShell();
+        renderCurrentModule();
+      }, () => {});
     } catch (_) { clearWaliSession(); }
   })();
 });
