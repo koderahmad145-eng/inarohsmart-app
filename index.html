@@ -7126,5 +7126,36 @@ body.is-dashboard-mode:has(#moduleContainer .inaroh-fullpage-module) .inaroh-kas
   background-image: none !important;
 }
 </style>
+
+<style id="inaroh-tagihan-mutasi-match-saya-background">
+/* Samakan area kosong bawah TAGIHAN/MUTASI dengan halaman SAYA.
+   Pita yang tampak berada pada ruang padding bawah #smoothScrollRoot,
+   di luar section modul dan tepat di atas navigasi tetap. */
+body[data-hal="tagihan"],
+body[data-hal="saldo"],
+body[data-hal="tagihan"] #appShell,
+body[data-hal="saldo"] #appShell,
+body[data-hal="tagihan"] #smoothScrollRoot,
+body[data-hal="saldo"] #smoothScrollRoot,
+body[data-hal="tagihan"] #moduleContainer,
+body[data-hal="saldo"] #moduleContainer {
+  background: #fff !important;
+  background-color: #fff !important;
+  background-image: none !important;
+}
+body[data-hal="tagihan"] #smoothScrollRoot,
+body[data-hal="saldo"] #smoothScrollRoot {
+  padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 16px) !important;
+}
+body[data-hal="tagihan"] #androidBottomNav,
+body[data-hal="saldo"] #androidBottomNav,
+body[data-hal="tagihan"] #androidBottomNav::before,
+body[data-hal="saldo"] #androidBottomNav::before,
+body[data-hal="tagihan"] #androidBottomNav::after,
+body[data-hal="saldo"] #androidBottomNav::after {
+  background: #fff !important;
+  background-color: #fff !important;
+}
+</style>
 </body>
 </html>
