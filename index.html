@@ -1767,13 +1767,13 @@ body::after{bottom:0;top:auto;height:env(safe-area-inset-bottom,0px)}
 #modalLoginForm.is-loading-compact .modal-sheet-panel{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
 </style>
 <style id="fix-keyboard-vv">
-:root{--wls-app-width:460px;--vvh:100dvh}
+:root{--wls-app-width:460px;--vvh:100dvh;--vv-top:0px}
 html,body{margin:0!important;overscroll-behavior:none!important}
 html.kunci-login,html.kunci-login body{overflow:hidden!important;overscroll-behavior:none!important}
 html.kunci-login body{position:relative!important;height:100%!important;min-height:100%!important}
 html.kunci-login #appShell{position:fixed!important;top:0!important;bottom:auto!important;left:50%!important;right:auto!important;width:min(100vw,var(--wls-app-width))!important;max-width:var(--wls-app-width)!important;height:var(--tinggi-shell)!important;min-height:var(--tinggi-shell)!important;max-height:var(--tinggi-shell)!important;margin:0!important;transform:translate3d(-50%,0,0)!important;flex:none!important;animation:none!important;transition:none!important;zoom:1!important}
 html.kunci-login #smoothScrollRoot{overflow:hidden!important;touch-action:none!important}
-html body #modalLoginForm{position:fixed!important;top:0!important;bottom:auto!important;left:50%!important;right:auto!important;width:min(100vw,var(--wls-app-width))!important;max-width:var(--wls-app-width)!important;height:var(--vvh,100dvh)!important;max-height:var(--vvh,100dvh)!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;overflow:hidden!important;transform:translate3d(-50%,0,0)!important;padding:0!important}
+html body #modalLoginForm{position:fixed!important;top:var(--vv-top,0px)!important;bottom:auto!important;left:50%!important;right:auto!important;width:min(100vw,var(--wls-app-width))!important;max-width:var(--wls-app-width)!important;height:var(--vvh,100dvh)!important;max-height:var(--vvh,100dvh)!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;overflow:hidden!important;transform:translate3d(-50%,0,0)!important;padding:0!important}
 html body #modalLoginForm .modal-sheet-panel{position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;width:100%!important;max-width:var(--wls-app-width)!important;max-height:calc(var(--vvh,100dvh) - 8px)!important;margin:0 auto!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;box-sizing:border-box!important;translate:none!important;transform:translate3d(0,100%,0)!important;transition:transform .45s cubic-bezier(.32,.72,0,1)!important;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
 html body #modalLoginForm.is-open .modal-sheet-panel{transform:translate3d(0,0,0)!important}
 html body #modalLoginForm.is-closing .modal-sheet-panel{transform:translate3d(0,100%,0)!important;transition:transform .36s cubic-bezier(.22,1,.36,1)!important}
@@ -7464,9 +7464,15 @@ async function openInarohDevChat(){
   function syncViewport(){
     frame=0;
     var height=viewport?viewport.height:window.innerHeight;
-    if(Math.abs(height-lastHeight)>0.5){lastHeight=height;root.style.setProperty('--vvh',Math.max(1,Math.round(height))+'px');}
-    var keyboardOpen=!!(viewport&&window.innerHeight-viewport.height>120);
-    document.body.classList.toggle('kb-open',keyboardOpen);
+    var top=viewport?Math.max(0,viewport.offsetTop||0):0;
+    var visibleBottom=height+top;
+    var keyboardInset=Math.max(0,window.innerHeight-visibleBottom);
+    if(Math.abs(height-lastHeight)>0.5){
+      lastHeight=height;
+      root.style.setProperty('--vvh',Math.max(1,Math.round(height))+'px');
+    }
+    root.style.setProperty('--vv-top',Math.round(top)+'px');
+    document.body.classList.toggle('kb-open',!!(viewport&&keyboardInset>120));
     if(root.classList.contains('kunci-login')&&window.scrollY!==0)window.scrollTo(0,0);
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(syncViewport);}
