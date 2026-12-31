@@ -3454,8 +3454,45 @@ function openDashboardSlideModule(moduleKey) {
   if (!state.activeSantri || !DASH_MODULE_META[moduleKey]) return;
 
   if (moduleKey === 'bantuan') {
-    closeDashboardSlideModuleImmediate();
-    openModal('modalKomplain');
+    saveCurrentScrollPosition();
+    if (moduleSlideCloseTimer) {
+      clearTimeout(moduleSlideCloseTimer);
+      moduleSlideCloseTimer = null;
+    }
+    state.slideModuleKey = moduleKey;
+    const layer = document.getElementById('dashModuleSlideLayer');
+    if (!layer) return;
+    bindSwipeDismissToElement(layer, () => closeDashboardSlideModule());
+    layer.innerHTML = `
+      <div class="sticky top-0 z-20 bg-white px-[clamp(14px,4vw,20px)] h-[58px] grid grid-cols-[1fr_auto_1fr] items-center shrink-0">
+        <button type="button" onclick="closeDashboardSlideModule()" aria-label="Kembali ke Dashboard"
+          class="touch-press p-1.5 text-slate-800 flex items-center justify-center shrink-0 justify-self-start">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </button>
+        <h2 class="text-[15px] font-bold uppercase tracking-wide text-center truncate leading-tight"
+          style="font-family:Plus Jakarta Sans,system-ui,sans-serif;color:#00894C;font-size:15px;font-weight:700;letter-spacing:.025em">INAROH AI</h2>
+        <div aria-hidden="true"></div>
+      </div>
+      <div class="slide-content-body bg-white flex flex-col min-h-0">
+        <main class="flex-1 min-h-0 bg-white px-6 flex flex-col items-center justify-center text-center">
+          <img src="https://wykfwddsmgcmmikdrhge.supabase.co/storage/v1/object/sign/aset-aplikasi/tanpabg.png?token=eyJraWQiOiI5ZWMzOWIwNS0wOTY0LTQ3ZDAtOTFjZi02YzUwZTRkZjQ3ODAiLCJhbGciOiJFUzI1NiJ9.eyJ1cmwiOiJhc2V0LWFwbGlrYXNpL3RhbnBhYmcucG5nIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc5ODY4MjAwMiwiZXhwIjozMTcxNTg2ODIwMDJ9.DQRH88sy7xFPbug9lvFN4tM2nJQyGBCwhDe2K5Un6mAeAqLJKRwmiiPWz5NQ0zFjVA9AJCEFfEy_yJYLvBZgUw"
+            alt="Logo INAROH AI" class="w-[min(62vw,250px)] max-h-[260px] object-contain mb-5"
+            style="filter:drop-shadow(0 12px 20px rgba(6,78,59,.16))" />
+          <h3 class="text-[22px] font-medium text-slate-900 tracking-tight leading-snug">AI Inaroh Smart Intelligent</h3>
+          <p class="text-[13px] font-normal text-slate-500 mt-2 leading-relaxed">Siap Melayani Sahabat Inaroh Smart</p>
+        </main>
+        <div class="shrink-0 bg-white px-6 pt-3 pb-[calc(24px+env(safe-area-inset-bottom,0px))]">
+          <button type="button" onclick="startInarohAI()"
+            class="touch-press w-full min-h-[52px] rounded-[15px] text-white text-[15px] font-bold tracking-[.08em] bg-gradient-to-b from-[#20C875] via-[#079B58] to-[#047A43] border border-[#087B48] shadow-[0_5px_0_#045B35,0_9px_16px_rgba(0,105,59,.22)] active:translate-y-[3px] active:shadow-[0_2px_0_#045B35,0_4px_9px_rgba(0,105,59,.18)] transition-all duration-150">
+            MULAI
+          </button>
+        </div>
+      </div>
+    `;
+    layer.classList.add('is-visible');
+    layer.setAttribute('aria-hidden', 'false');
+    refreshIcons();
+    requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('is-slide-open')));
     return;
   }
 
@@ -3512,6 +3549,10 @@ function openDashboardSlideModule(moduleKey) {
       layer.classList.add('is-slide-open');
     });
   });
+}
+
+function startInarohAI() {
+  alert('Fitur percakapan INAROH AI belum dihubungkan. Halaman pembuka sudah siap; tahap berikutnya adalah menghubungkan layanan AI.');
 }
 
 function closeDashboardSlideModule(onAfterClose = null) {
