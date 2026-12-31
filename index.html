@@ -3624,7 +3624,7 @@ function renderSlideHeaderClean(title, onBackCall) {
       <button type="button" onclick="${onBackCall}" aria-label="Kembali" class="touch-press p-1.5 text-slate-800 flex items-center justify-center">
         <i data-lucide="arrow-left" class="w-5 h-5"></i>
       </button>
-      <h2 class="text-[15px] font-medium text-brand tracking-wide uppercase text-center truncate">${escapeHtml(title)}</h2>
+      <h2 class="${title === 'NOTIFIKASI & INFO' ? 'text-[15px] font-bold text-brand tracking-wide' : 'text-[15px] font-medium text-brand tracking-wide'} uppercase text-center truncate" style="font-family:Plus Jakarta Sans,system-ui,sans-serif;${title === 'NOTIFIKASI & INFO' ? 'color:#00894C;font-size:15px;font-weight:700;letter-spacing:0.025em;' : ''}">${escapeHtml(title)}</h2>
       <div class="w-8"></div>
     </div>
   `;
