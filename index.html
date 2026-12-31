@@ -6143,7 +6143,7 @@ function renderDashboardSlideModuleContent(moduleKey, targetEl) {
   }
 
   if (state.dashModuleSweeping) {
-    targetEl.innerHTML = `<div class="p-4">${renderGenericModuleSweepHtml()}</div>`;
+    targetEl.innerHTML = renderGenericModuleSweepHtml();
     return;
   }
 
@@ -6981,6 +6981,57 @@ geserKeluarDasbor=function(gambar){
   };
   renderTagihanSweepSkeletonHtml = function () {
     return buildKasirReferenceSkeleton();
+  };
+})();
+</script>
+
+
+<style id="inaroh-kasir-style-secondary-modules">
+/* Modul BAYAR, RAPORT, CATATAN, dan INFO: mengikuti susunan skeleton KASIR Bittoqoh. */
+#dashModuleSlideLayer #dashSlideContentBody {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #fff;
+}
+#dashModuleSlideLayer .inaroh-kasir-reference-skeleton {
+  box-sizing: border-box;
+  flex: 1 0 100%;
+  width: 100%;
+  min-height: 100%;
+  padding: 22px 16px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  background: #fff;
+}
+#dashModuleSlideLayer .inaroh-kasir-reference-row { display:flex; justify-content:space-between; gap:16px; }
+#dashModuleSlideLayer .inaroh-kasir-reference-left { flex:1; min-width:0; display:flex; flex-direction:column; gap:7px; }
+#dashModuleSlideLayer .inaroh-kasir-reference-right { width:18%; flex:0 0 18%; display:flex; flex-direction:column; gap:7px; }
+#dashModuleSlideLayer .inaroh-kasir-reference-line {
+  display:block; height:10px; border-radius:9999px; background:#E2E2E2;
+  position:relative; overflow:hidden;
+}
+#dashModuleSlideLayer .inaroh-kasir-reference-line::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(90deg,rgba(238,242,246,0) 0%,rgba(255,255,255,.92) 50%,rgba(238,242,246,0) 100%);
+  transform:translateX(-100%);
+  animation:greyShimmerSlide var(--shimmer-cycle-dur) linear infinite;
+  pointer-events:none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #dashModuleSlideLayer .inaroh-kasir-reference-line::after { animation:none; }
+}
+</style>
+<script id="inaroh-kasir-style-secondary-modules">
+(function () {
+  renderGenericModuleSweepHtml = function () {
+    const line = width => '<div class="inaroh-kasir-reference-line" style="width:' + width + '"></div>';
+    const row = '<div class="inaroh-kasir-reference-row">' +
+      '<div class="inaroh-kasir-reference-left">' + line('94%') + line('78%') + line('50%') + '</div>' +
+      '<div class="inaroh-kasir-reference-right">' + line('100%') + line('100%') + '</div>' +
+      '</div>';
+    return '<div class="inaroh-kasir-reference-skeleton skeleton-fade-wrap" aria-hidden="true">' + row.repeat(9) + '</div>';
   };
 })();
 </script>
