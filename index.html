@@ -7321,22 +7321,26 @@ function inarohChatBindKeyboard(){
   if(!root)return;
   const pageY=window.scrollY||window.pageYOffset||0;
   const body=document.body,htmlEl=document.documentElement;
+  const rootRect=root.getBoundingClientRect();
+  const stableRootTop=Math.max(0,rootRect.top);
+  const oldRoot={position:root.style.position,top:root.style.top,left:root.style.left,right:root.style.right,bottom:root.style.bottom,width:root.style.width,height:root.style.height,maxHeight:root.style.maxHeight};
   const oldBody={position:body.style.position,top:body.style.top,left:body.style.left,right:body.style.right,width:body.style.width,overflow:body.style.overflow};
   const oldHtml={overflow:htmlEl.style.overflow};
   htmlEl.classList.add('dc-chat-lock');body.classList.add('dc-chat-lock');
   body.style.position='fixed';body.style.top=(-pageY)+'px';body.style.left='0';body.style.right='0';body.style.width='100%';body.style.overflow='hidden';
+  // Pin the chat shell to its original position inside the fixed module layer.
+  // Keyboard changes only its bottom edge; the header remains outside the scroll area.
+  root.style.position='absolute';root.style.top=stableRootTop+'px';root.style.left='0';root.style.right='0';root.style.bottom='auto';root.style.width='100%';
   let raf=0;
   const update=()=>{
     cancelAnimationFrame(raf);
     raf=requestAnimationFrame(()=>{
       const viewportHeight=vv?vv.height:window.innerHeight;
       const viewportTop=vv?vv.offsetTop:0;
-      const rootTop=root.getBoundingClientRect().top;
-      // Resize the chat viewport itself. Flexbox then keeps both headers and
-      // the composer in place while only the message list gives up height.
       const visibleBottom=viewportTop+viewportHeight;
-      const available=Math.max(0,visibleBottom-rootTop);
-      root.style.setProperty('--dc-available-height',Math.round(available)+'px');
+      const available=Math.max(0,visibleBottom-stableRootTop);
+      root.style.height=Math.round(available)+'px';
+      root.style.maxHeight=Math.round(available)+'px';
       const messages=document.getElementById('dcMessages');
       if(messages)messages.style.scrollPaddingBottom='16px';
       inarohChatResizeInput();
@@ -7360,7 +7364,7 @@ function inarohChatBindKeyboard(){
   inarohChatScrollLock=()=>{
     body.classList.remove('dc-chat-lock');htmlEl.classList.remove('dc-chat-lock');
     Object.assign(body.style,oldBody);Object.assign(htmlEl.style,oldHtml);
-    root.style.removeProperty('--dc-available-height');
+    Object.assign(root.style,oldRoot);
     window.scrollTo(0,pageY);inarohChatScrollLock=null;
   };
   inarohChatViewportCleanup=()=>{
