@@ -7231,10 +7231,12 @@ body[data-hal="saldo"] #androidBottomNav::after {
    deliberately overrides the global safe-area positioning rule above. */
 #dashModuleSlideLayer:has(#inarohDevChat){
   position:fixed!important;
-  top:var(--dc-vv-top,var(--wls-safe-top))!important;
-  bottom:auto!important;
-  height:var(--dc-vv-height,calc(100dvh - var(--wls-safe-top) - var(--wls-safe-bottom)))!important;
-  max-height:var(--dc-vv-height,calc(100dvh - var(--wls-safe-top) - var(--wls-safe-bottom)))!important;
+  /* Header stays anchored to the app's top safe area; only the lower edge
+     follows the visible viewport so the composer rests above the keyboard. */
+  top:var(--wls-safe-top,0px)!important;
+  bottom:var(--dc-vv-bottom,0px)!important;
+  height:auto!important;
+  max-height:none!important;
   box-sizing:border-box;
   overflow:hidden!important;
   overscroll-behavior:none!important;
@@ -7363,8 +7365,7 @@ function inarohChatBindKeyboard(){
   if(!root||!layer)return;
 
   const previous={
-    top:layer.style.getPropertyValue('--dc-vv-top'),
-    height:layer.style.getPropertyValue('--dc-vv-height')
+    bottom:layer.style.getPropertyValue('--dc-vv-bottom')
   };
   let raf=0;
 
@@ -7372,12 +7373,11 @@ function inarohChatBindKeyboard(){
     cancelAnimationFrame(raf);
     raf=requestAnimationFrame(()=>{
       if(!document.getElementById('inarohDevChat'))return;
-      // Use one viewport measurement for the entire panel. The visible viewport
-      // can move as well as shrink on iOS, so both offsetTop and height matter.
-      const top=vv?vv.offsetTop:0;
-      const height=vv?vv.height:window.innerHeight;
-      layer.style.setProperty('--dc-vv-top',Math.max(0,Math.round(top))+'px');
-      layer.style.setProperty('--dc-vv-height',Math.max(1,Math.round(height))+'px');
+      // Keep the panel's top edge fixed so the chat header never follows
+      // iOS viewport panning. Move only its lower edge to the visible bottom.
+      const viewportBottom=vv?(vv.offsetTop+vv.height):window.innerHeight;
+      const bottom=Math.max(0,window.innerHeight-viewportBottom);
+      layer.style.setProperty('--dc-vv-bottom',Math.round(bottom)+'px');
     });
   };
 
@@ -7402,10 +7402,8 @@ function inarohChatBindKeyboard(){
     document.removeEventListener('gesturestart',onGesture);
     document.removeEventListener('gesturechange',onGesture);
     document.removeEventListener('gestureend',onGesture);
-    if(previous.top)layer.style.setProperty('--dc-vv-top',previous.top);
-    else layer.style.removeProperty('--dc-vv-top');
-    if(previous.height)layer.style.setProperty('--dc-vv-height',previous.height);
-    else layer.style.removeProperty('--dc-vv-height');
+    if(previous.bottom)layer.style.setProperty('--dc-vv-bottom',previous.bottom);
+    else layer.style.removeProperty('--dc-vv-bottom');
     inarohChatViewportCleanup=null;
   };
 
