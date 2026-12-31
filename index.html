@@ -6782,5 +6782,84 @@ geserKeluarDasbor=function(gambar){
   };
 };
 </script>
+
+<style id="inaroh-fullpage-tagihan-mutasi">
+/* Hanya halaman TAGIHAN dan MUTASI pada navigasi bawah. */
+#moduleContainer .inaroh-fullpage-module {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 100%;
+  width: 100%;
+  background: var(--bg-app) !important;
+  overflow: hidden;
+  isolation: isolate;
+}
+#moduleContainer .inaroh-fullpage-header {
+  flex: 0 0 auto;
+  background: var(--bg-app) !important;
+}
+#moduleContainer .inaroh-fullpage-module > .inaroh-fullpage-content {
+  flex: 1 0 auto;
+  background: var(--bg-app) !important;
+}
+#moduleContainer .inaroh-fullpage-module.inaroh-fullpage-sweeping::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(
+    108deg,
+    rgba(226,232,240,0) 15%,
+    rgba(255,255,255,.52) 43%,
+    rgba(255,255,255,.88) 50%,
+    rgba(255,255,255,.52) 57%,
+    rgba(226,232,240,0) 85%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: singleSweepLight var(--shimmer-cycle-dur) var(--smooth-ease) 1 forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  #moduleContainer .inaroh-fullpage-module.inaroh-fullpage-sweeping::after {
+    animation: none;
+    opacity: .22;
+  }
+}
+</style>
+<script id="inaroh-fullpage-tagihan-mutasi">
+(function () {
+  function applyFullPageTreatment(container, isSweeping) {
+    const section = container?.querySelector(':scope > section');
+    if (!section) return;
+    section.classList.add('inaroh-fullpage-module');
+    section.classList.toggle('inaroh-fullpage-sweeping', Boolean(isSweeping));
+
+    const header = section.firstElementChild;
+    if (header) header.classList.add('inaroh-fullpage-header');
+
+    const content = header?.nextElementSibling;
+    if (content) {
+      content.classList.add('inaroh-fullpage-content');
+      if (isSweeping) content.classList.remove('bg-white');
+    }
+  }
+
+  const renderTagihanAsli = renderTagihanPage;
+  renderTagihanPage = function (container) {
+    renderTagihanAsli(container);
+    applyFullPageTreatment(container, state.tagihanSweeping);
+  };
+
+  const renderMutasiAsli = renderMutasiPage;
+  renderMutasiPage = function (container) {
+    renderMutasiAsli(container);
+    applyFullPageTreatment(container, state.mutasiSweeping);
+  };
+})();
+</script>
+
 </body>
 </html>
