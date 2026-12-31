@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#FFFFFF" />
 <meta name="color-scheme" content="light" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -1765,6 +1765,27 @@ body::after{bottom:0;top:auto;height:env(safe-area-inset-bottom,0px)}
 #modalLoginForm .login-help-row{overflow:hidden;max-height:48px;transition:max-height .55s cubic-bezier(.32,.72,0,1),opacity .35s ease,margin .55s cubic-bezier(.32,.72,0,1),padding .55s cubic-bezier(.32,.72,0,1)}
 #modalLoginForm.is-loading-compact .login-help-row{display:block!important;max-height:0;opacity:0;margin-top:0!important;padding-top:0!important}
 #modalLoginForm.is-loading-compact .modal-sheet-panel{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
+</style>
+<style id="fix-keyboard-vv">
+:root{--wls-app-width:460px;--vvh:100dvh}
+html,body{margin:0!important;overscroll-behavior:none!important}
+html.kunci-login,html.kunci-login body{overflow:hidden!important;overscroll-behavior:none!important}
+html.kunci-login body{position:relative!important;height:100%!important;min-height:100%!important}
+html.kunci-login #appShell{position:fixed!important;top:0!important;bottom:auto!important;left:50%!important;right:auto!important;width:min(100vw,var(--wls-app-width))!important;max-width:var(--wls-app-width)!important;height:var(--tinggi-shell)!important;min-height:var(--tinggi-shell)!important;max-height:var(--tinggi-shell)!important;margin:0!important;transform:translate3d(-50%,0,0)!important;flex:none!important;animation:none!important;transition:none!important;zoom:1!important}
+html.kunci-login #smoothScrollRoot{overflow:hidden!important;touch-action:none!important}
+html body #modalLoginForm{position:fixed!important;top:0!important;bottom:auto!important;left:50%!important;right:auto!important;width:min(100vw,var(--wls-app-width))!important;max-width:var(--wls-app-width)!important;height:var(--vvh,100dvh)!important;max-height:var(--vvh,100dvh)!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;overflow:hidden!important;transform:translate3d(-50%,0,0)!important;padding:0!important}
+html body #modalLoginForm .modal-sheet-panel{position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;width:100%!important;max-width:var(--wls-app-width)!important;max-height:calc(var(--vvh,100dvh) - 8px)!important;margin:0 auto!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;box-sizing:border-box!important;translate:none!important;transform:translate3d(0,100%,0)!important;transition:transform .45s cubic-bezier(.32,.72,0,1)!important;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
+html body #modalLoginForm.is-open .modal-sheet-panel{transform:translate3d(0,0,0)!important}
+html body #modalLoginForm.is-closing .modal-sheet-panel{transform:translate3d(0,100%,0)!important;transition:transform .36s cubic-bezier(.22,1,.36,1)!important}
+html body #modalLoginForm.is-transition-fading .modal-sheet-panel{opacity:0!important;transform:translate3d(0,16px,0)!important;transition:opacity .48s cubic-bezier(.22,1,.36,1),transform .48s cubic-bezier(.22,1,.36,1)!important}
+html body #modalLoginForm .modal-sheet-panel::after{display:none!important}
+html body #modalLoginForm input,html body #modalLoginForm textarea,html body #modalLoginForm select{font-size:16px!important}
+html body #modalLoginForm.is-loading-compact .modal-sheet-panel{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
+body.chat-open #androidBottomNav,body.chat-open .app-bottom-nav{display:none!important}
+body.chat-open #smoothScrollRoot{padding-bottom:0!important}
+body.chat-open #inarohDevChat .dc-compose{flex:0 0 auto!important;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
+body.chat-open.kb-open #inarohDevChat .dc-compose{padding-bottom:6px!important}
+body.chat-open #inarohDevChat .dc-input{font-size:16px!important}
 </style>
 </head>
 <body class="is-login-mode antialiased">
@@ -7437,5 +7458,32 @@ async function openInarohDevChat(){
 }
 </script>
 
+<script id="fix-keyboard-js">
+(function(){
+  var root=document.documentElement,viewport=window.visualViewport,lastHeight=-1,frame=0;
+  var meta=document.querySelector('meta[name="viewport"]');
+  if(meta)meta.setAttribute('content','width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover');
+  function syncViewport(){
+    frame=0;
+    var height=viewport?viewport.height:window.innerHeight;
+    if(Math.abs(height-lastHeight)>0.5){lastHeight=height;root.style.setProperty('--vvh',Math.max(1,Math.round(height))+'px');}
+    var keyboardOpen=!!(viewport&&window.innerHeight-viewport.height>120);
+    document.body.classList.toggle('kb-open',keyboardOpen);
+    if(root.classList.contains('kunci-login')&&window.scrollY!==0)window.scrollTo(0,0);
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(syncViewport);}
+  if(viewport){viewport.addEventListener('resize',schedule);viewport.addEventListener('scroll',schedule);}
+  window.addEventListener('resize',schedule);
+  window.addEventListener('orientationchange',function(){setTimeout(schedule,150);});
+  document.addEventListener('focusin',function(event){
+    var target=event.target;
+    if(target&&/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)){schedule();setTimeout(schedule,100);setTimeout(schedule,320);}
+  });
+  document.addEventListener('focusout',function(){setTimeout(schedule,100);setTimeout(schedule,320);});
+  function detectChat(){document.body.classList.toggle('chat-open',!!document.querySelector('#inarohDevChat #dcInput'));}
+  new MutationObserver(detectChat).observe(document.body,{childList:true,subtree:true});
+  detectChat();syncViewport();
+})();
+</script>
 </body>
 </html>
