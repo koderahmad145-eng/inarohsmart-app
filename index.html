@@ -3473,23 +3473,12 @@ function openDashboardSlideModule(moduleKey) {
           style="font-family:Plus Jakarta Sans,system-ui,sans-serif;color:#00894C;font-size:15px;font-weight:700;letter-spacing:.025em">INAROH SMART ASSISTANT</h2>
         <div aria-hidden="true"></div>
       </div>
-      <div class="slide-content-body bg-white flex flex-col min-h-0">
-        <main class="flex-1 min-h-0 bg-white px-6 pt-9 pb-8 flex flex-col items-center justify-center text-center">
-          <img src="https://wykfwddsmgcmmikdrhge.supabase.co/storage/v1/object/sign/aset-aplikasi/inaroh-logo-3d-transparan%20(1).png?token=eyJraWQiOiI5ZWMzOWIwNS0wOTY0LTQ3ZDAtOTFjZi02YzUwZTRkZjQ3ODAiLCJhbGciOiJFUzI1NiJ9.eyJ1cmwiOiJhc2V0LWFwbGlrYXNpL2luYXJvaC1sb2dvLTNkLXRyYW5zcGFyYW4gKDEpLnBuZyIsInNjb3BlIjoiZG93bmxvYWQiLCJpYXQiOjE3OTg2ODMzNjMsImV4cCI6MzMzMzQ2ODMzNn0.g7YWN4ROEh71hgTyW-kqwkDmGKG_1avdVJmZQf4K42YjuJa68jWdyCKxrg6e-9MSrORN4mgb1OeglWjaE0JoMA"
-            alt="Logo Inaroh Smart" width="190" height="190" loading="eager" decoding="async" class="mb-5 object-contain"
-            style="display:block;width:190px;height:190px;max-width:58vw;object-fit:contain;filter:drop-shadow(0 12px 20px rgba(6,78,59,.20))" />
-          <h3 class="text-[22px] font-medium text-slate-900 tracking-tight leading-snug">Inaroh Smart Assistant</h3>
-          <p class="text-[13px] font-normal text-slate-500 mt-2 leading-relaxed">Siap Melayani Sahabat Inaroh Smart</p>
-          <button type="button" onclick="startInarohAI()"
-            class="touch-press mt-6 w-[132px] h-[40px] rounded-[12px] text-[14px] font-medium tracking-wide bg-[#009B55] hover:bg-[#007F45] text-white flex items-center justify-center transition-colors duration-150">
-            MULAI
-          </button>
-        </main>
-      </div>
+      <div class="slide-content-body flex flex-col min-h-0 overflow-hidden bg-white"></div>
     `;
     layer.classList.add('is-visible');
     layer.setAttribute('aria-hidden', 'false');
     refreshIcons();
+    openInarohDevChat();
     requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('is-slide-open')));
     return;
   }
@@ -7210,22 +7199,24 @@ body[data-hal="saldo"] #androidBottomNav::after {
 </style>
 
 <style id="inaroh-devchat-ui">
-#inarohDevChat{position:relative;display:flex;flex:1;min-height:0;flex-direction:column;background:#F7FAF8;color:#17211D;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
-#inarohDevChat .dc-head{display:flex;align-items:center;gap:10px;padding:12px 15px;background:#fff;border-bottom:1px solid #E8EFEA}
+#inarohDevChat{position:relative;display:flex;flex:1;width:100%;height:100%;min-height:0;overflow:hidden;flex-direction:column;background:#F7FAF8;color:#17211D;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+#dashModuleSlideLayer:has(#inarohDevChat) .slide-content-body{display:flex;flex:1;min-height:0;height:100%;overflow:hidden;padding:0!important}
+#inarohDevChat .dc-head{display:flex;align-items:center;gap:10px;padding:12px 15px;background:#fff;border-bottom:1px solid #E8EFEA;flex:0 0 auto;z-index:2}
 #inarohDevChat .dc-logo{width:42px;height:42px;object-fit:contain;border-radius:50%;background:#F0F8F3}
 #inarohDevChat .dc-name{font-size:14px;font-weight:700;color:#17211D;line-height:1.25}
 #inarohDevChat .dc-online{display:flex;align-items:center;gap:5px;font-size:10px;color:#16A34A;margin-top:3px}
 #inarohDevChat .dc-dot{width:6px;height:6px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 0 rgba(34,197,94,.45);animation:dcPulse 1.8s infinite}
 @keyframes dcPulse{70%{box-shadow:0 0 0 6px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
-#inarohDevChat .dc-iconbtn{width:36px;height:36px;border:0;border-radius:11px;background:#F4F8F5;color:#33483B;display:flex;align-items:center;justify-content:center}
-#inarohDevChat .dc-messages{flex:1;min-height:0;overflow-y:auto;padding:16px 13px 20px;display:flex;flex-direction:column;gap:12px}
+#inarohDevChat .dc-iconbtn{width:36px;height:36px;border:0;border-radius:11px;background:#F4F8F5;color:#33483B;display:flex;align-items:center;justify-content:center;transition:background-color .12s ease,transform .12s ease}
+#inarohDevChat .dc-messages{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 13px 20px;display:flex;flex-direction:column;gap:12px}
 #inarohDevChat .dc-bubble{max-width:88%;padding:11px 13px;border-radius:15px;font-size:12.5px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 2px 8px rgba(15,23,42,.04)}
 #inarohDevChat .dc-bubble.assistant{align-self:flex-start;background:#fff;border:1px solid #E8EFEA;border-bottom-left-radius:5px}
 #inarohDevChat .dc-bubble.user{align-self:flex-end;background:#E3F4E9;color:#16452C;border-bottom-right-radius:5px}
-#inarohDevChat .dc-compose{display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #E8EFEA}
+#inarohDevChat .dc-compose{position:relative;z-index:3;display:flex;align-items:flex-end;gap:8px;flex:0 0 auto;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #E8EFEA;transform:translateY(calc(-1 * var(--dc-keyboard-lift,0px)));transition:transform .22s cubic-bezier(.22,1,.36,1);will-change:transform}
 #inarohDevChat .dc-input{flex:1;min-height:42px;max-height:110px;resize:none;border:1px solid #E1EAE3;border-radius:13px;padding:11px 12px;font:400 12px 'Plus Jakarta Sans',system-ui,sans-serif;outline:none;background:#FAFCFA}
 #inarohDevChat .dc-input:focus{border-color:#63B887;box-shadow:0 0 0 3px rgba(0,155,85,.08)}
-#inarohDevChat .dc-send{width:43px;height:43px;border:0;border-radius:13px;background:#009B55;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#inarohDevChat .dc-send{width:43px;height:43px;border:0;border-radius:13px;background:#009B55;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background-color .12s ease,transform .12s ease,opacity .12s ease}
+#inarohDevChat .dc-send:active,#inarohDevChat .dc-iconbtn:active{transform:scale(.96);background-color:#007F45}
 #inarohDevChat .dc-send:disabled{opacity:.45}
 #inarohDevChat .dc-history{position:absolute;inset:0 0 0 auto;width:min(86%,360px);z-index:8;background:#fff;box-shadow:-12px 0 32px rgba(15,23,42,.15);transform:translateX(105%);transition:transform .34s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column}
 #inarohDevChat .dc-history.open{transform:translateX(0)}
@@ -7307,6 +7298,27 @@ async function inarohChatSend(){
   }catch(error){inarohChatMessages.push({role:'assistant',content:'Maaf, pesan belum dapat diproses. '+error.message});inarohChatRenderMessages();}
   finally{inarohChatSetBusy(false);input?.focus();}
 }
+let inarohChatViewportCleanup = null;
+function inarohChatBindKeyboard(){
+  if(inarohChatViewportCleanup) inarohChatViewportCleanup();
+  const root=document.getElementById('inarohDevChat'), vv=window.visualViewport;
+  if(!root||!vv)return;
+  let raf=0;
+  const update=()=>{
+    cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(()=>{
+      const input=document.getElementById('dcInput');
+      const focused=input&&document.activeElement===input;
+      const lift=focused?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
+      root.style.setProperty('--dc-keyboard-lift',Math.round(lift)+'px');
+    });
+  };
+  vv.addEventListener('resize',update);vv.addEventListener('scroll',update);
+  document.getElementById('dcInput')?.addEventListener('focus',update);
+  document.getElementById('dcInput')?.addEventListener('blur',()=>root.style.setProperty('--dc-keyboard-lift','0px'));
+  inarohChatViewportCleanup=()=>{cancelAnimationFrame(raf);vv.removeEventListener('resize',update);vv.removeEventListener('scroll',update);};
+  update();
+}
 function inarohChatShowEndPrompt(){document.getElementById('dcEndModal')?.classList.add('open');}
 function inarohChatHideEndPrompt(){document.getElementById('dcEndModal')?.classList.remove('open');}
 async function inarohChatStartNew(){inarohChatHideEndPrompt();try{inarohChatSetBusy(true);await inarohChatCreate();}catch(error){alert(error.message);}finally{inarohChatSetBusy(false);document.getElementById('dcInput')?.focus();}}
@@ -7342,6 +7354,7 @@ async function openInarohDevChat(){
       </div>
     </section>`;
   refreshIcons();
+  inarohChatBindKeyboard();
   document.getElementById('dcHistoryBtn')?.addEventListener('click',inarohChatLoadHistory);
   document.getElementById('dcHistoryClose')?.addEventListener('click',()=>document.getElementById('dcHistory')?.classList.remove('open'));
   document.getElementById('dcEndBtn')?.addEventListener('click',inarohChatShowEndPrompt);
