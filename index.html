@@ -6784,11 +6784,26 @@ geserKeluarDasbor=function(gambar){
 </script>
 
 <style id="inaroh-fullpage-tagihan-mutasi">
-/* Hanya halaman TAGIHAN dan MUTASI pada navigasi bawah. */
+/* Full-height workspace khusus halaman TAGIHAN dan MUTASI. */
+#smoothScrollRoot:has(#moduleContainer .inaroh-fullpage-module) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--bg-app);
+}
+#moduleContainer:has(.inaroh-fullpage-module) {
+  display: flex !important;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-height: 100%;
+  width: 100%;
+  background: var(--bg-app);
+}
 #moduleContainer .inaroh-fullpage-module {
   position: relative;
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   flex-direction: column;
   min-height: 100%;
   width: 100%;
@@ -6802,6 +6817,7 @@ geserKeluarDasbor=function(gambar){
 }
 #moduleContainer .inaroh-fullpage-module > .inaroh-fullpage-content {
   flex: 1 0 auto;
+  min-height: 0;
   background: var(--bg-app) !important;
 }
 #moduleContainer .inaroh-fullpage-module.inaroh-fullpage-sweeping::after {
@@ -6811,21 +6827,21 @@ geserKeluarDasbor=function(gambar){
   z-index: 5;
   pointer-events: none;
   background: linear-gradient(
-    108deg,
-    rgba(226,232,240,0) 15%,
-    rgba(255,255,255,.52) 43%,
-    rgba(255,255,255,.88) 50%,
-    rgba(255,255,255,.52) 57%,
-    rgba(226,232,240,0) 85%
+    105deg,
+    rgba(226,232,240,0) 0%,
+    rgba(226,232,240,.18) 28%,
+    rgba(255,255,255,.96) 49%,
+    rgba(226,232,240,.18) 70%,
+    rgba(226,232,240,0) 100%
   );
-  background-size: 220% 100%;
+  background-size: 260% 100%;
   background-repeat: no-repeat;
   animation: singleSweepLight var(--shimmer-cycle-dur) var(--smooth-ease) 1 forwards;
 }
 @media (prefers-reduced-motion: reduce) {
   #moduleContainer .inaroh-fullpage-module.inaroh-fullpage-sweeping::after {
     animation: none;
-    opacity: .22;
+    opacity: .24;
   }
 }
 </style>
