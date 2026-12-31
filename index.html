@@ -7202,7 +7202,7 @@ body[data-hal="saldo"] #androidBottomNav::after {
 
 <style id="inaroh-devchat-ui">
 #inarohDevChat{position:relative;display:flex;flex:1 1 auto;width:100%;height:var(--dc-available-height,100%);min-height:0;max-height:var(--dc-available-height,100%);overflow:hidden;flex-direction:column;background:#F7FAF8;color:#17211D;font-family:'Plus Jakarta Sans',system-ui,sans-serif;contain:layout size}
-#dashModuleSlideLayer:has(#inarohDevChat){height:100dvh;height:100svh;overflow:hidden!important;overscroll-behavior:none!important;touch-action:none!important}
+#dashModuleSlideLayer:has(#inarohDevChat){position:fixed;top:var(--dc-vv-top,0px);height:var(--dc-vv-height,100dvh);max-height:var(--dc-vv-height,100dvh);overflow:hidden!important;overscroll-behavior:none!important;touch-action:none!important;transition:transform var(--page-trans-dur) var(--slider-ease)}
 #dashModuleSlideLayer:has(#inarohDevChat) .slide-content-body{display:flex;flex:1 1 0;min-height:0;height:100%;overflow:hidden!important;overscroll-behavior:none!important;touch-action:none!important;padding:0!important}
 #inarohDevChat,#inarohDevChat *{ -webkit-tap-highlight-color:transparent}
 #inarohDevChat .dc-head,#inarohDevChat .dc-compose{touch-action:none!important}
@@ -7309,50 +7309,47 @@ let inarohChatViewportCleanup = null;
 let inarohChatScrollLock = null;
 function inarohChatBindKeyboard(){
   if(inarohChatViewportCleanup) inarohChatViewportCleanup();
-  const root=document.getElementById('inarohDevChat'), vv=window.visualViewport;
-  if(!root)return;
-  const pageY=window.scrollY||window.pageYOffset||0;
-  const body=document.body,htmlEl=document.documentElement;
-  const oldBody={position:body.style.position,top:body.style.top,left:body.style.left,right:body.style.right,width:body.style.width,overflow:body.style.overflow};
-  const oldHtml={overflow:htmlEl.style.overflow};
-  htmlEl.classList.add('dc-chat-lock');body.classList.add('dc-chat-lock');
-  body.style.position='fixed';body.style.top=(-pageY)+'px';body.style.left='0';body.style.right='0';body.style.width='100%';body.style.overflow='hidden';
+  const root=document.getElementById('inarohDevChat');
+  const layer=document.getElementById('dashModuleSlideLayer');
+  const vv=window.visualViewport;
+  if(!root||!layer)return;
+  const previous={top:layer.style.top,height:layer.style.height,maxHeight:layer.style.maxHeight};
   let raf=0;
   const update=()=>{
     cancelAnimationFrame(raf);
     raf=requestAnimationFrame(()=>{
-      const viewportHeight=vv?vv.height:window.innerHeight;
-      const viewportTop=vv?vv.offsetTop:0;
-      const rootTop=root.getBoundingClientRect().top;
-      // Resize the chat viewport itself. Flexbox then keeps both headers and
-      // the composer in place while only the message list gives up height.
-      const visibleBottom=viewportTop+viewportHeight;
-      const available=Math.max(180,visibleBottom-rootTop);
-      root.style.setProperty('--dc-available-height',Math.round(available)+'px');
-      const messages=document.getElementById('dcMessages');
-      if(messages)messages.style.scrollPaddingBottom='16px';
+      // iOS Safari resizes the visual viewport when its keyboard appears.
+      // Resize the fixed slide itself to that viewport instead of translating
+      // the composer or fixing the document body (which can hide the headers).
+      const top=vv?Math.max(0,vv.offsetTop):0;
+      const height=vv?vv.height:window.innerHeight;
+      layer.style.setProperty('--dc-vv-top',Math.round(top)+'px');
+      layer.style.setProperty('--dc-vv-height',Math.round(height)+'px');
+      layer.style.top=Math.round(top)+'px';
+      layer.style.height=Math.round(height)+'px';
+      layer.style.maxHeight=Math.round(height)+'px';
     });
   };
   const onGesture=e=>{if(document.getElementById('inarohDevChat'))e.preventDefault();};
   document.addEventListener('gesturestart',onGesture,{passive:false});
   document.addEventListener('gesturechange',onGesture,{passive:false});
   document.addEventListener('gestureend',onGesture,{passive:false});
-  vv?.addEventListener('resize',update);vv?.addEventListener('scroll',update);
+  vv?.addEventListener('resize',update);
+  vv?.addEventListener('scroll',update);
   window.addEventListener('resize',update);
-  const input=document.getElementById('dcInput');
-  input?.addEventListener('focus',()=>{update();});
-  input?.addEventListener('blur',()=>{requestAnimationFrame(update);});
-  inarohChatScrollLock=()=>{
-    body.classList.remove('dc-chat-lock');htmlEl.classList.remove('dc-chat-lock');
-    Object.assign(body.style,oldBody);Object.assign(htmlEl.style,oldHtml);
-    root.style.removeProperty('--dc-available-height');
-    window.scrollTo(0,pageY);inarohChatScrollLock=null;
-  };
   inarohChatViewportCleanup=()=>{
-    cancelAnimationFrame(raf);vv?.removeEventListener('resize',update);vv?.removeEventListener('scroll',update);
+    cancelAnimationFrame(raf);
+    vv?.removeEventListener('resize',update);
+    vv?.removeEventListener('scroll',update);
     window.removeEventListener('resize',update);
-    document.removeEventListener('gesturestart',onGesture);document.removeEventListener('gesturechange',onGesture);document.removeEventListener('gestureend',onGesture);
-    inarohChatScrollLock?.();
+    document.removeEventListener('gesturestart',onGesture);
+    document.removeEventListener('gesturechange',onGesture);
+    document.removeEventListener('gestureend',onGesture);
+    layer.style.top=previous.top;
+    layer.style.height=previous.height;
+    layer.style.maxHeight=previous.maxHeight;
+    layer.style.removeProperty('--dc-vv-top');
+    layer.style.removeProperty('--dc-vv-height');
   };
   update();
 }
