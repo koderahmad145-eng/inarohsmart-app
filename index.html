@@ -2360,6 +2360,8 @@ function playAppOpenSplash() {
         splash.classList.add('siap');
         splash.tabIndex = 0;
         splash.setAttribute('role', 'button');
+        // Sesi aktif yang sudah menyiapkan Dashboard boleh melanjutkan otomatis.
+        if (splash.dataset.autoEnter === '1') splash.click();
       }
     })(awal);
   };
@@ -6633,18 +6635,20 @@ document.addEventListener('DOMContentLoaded', () => {
       state.activeSantri = mapWaliDataSantri(payload.santri);
       await loadSantriSubData(state.activeSantri, payload);
 
-      // Jangan tampilkan Dashboard sebelum pengguna menekan KETUK UNTUK MASUK.
-      // Verifikasi dan pemuatan data boleh selesai di balik splash.
+      // Siapkan Dashboard di balik splash agar logo splash dapat mengecil
+      // tepat menuju logo header Dashboard, tanpa menampilkan halaman login.
+      state.currentPage = 'dashboard';
+      state.slideModuleKey = null;
+      state.navHistory = ['dashboard'];
+      state.scrollPositions = {};
+      applySessionShell();
+      renderCurrentModule();
+      const splash = document.getElementById('appSplashOverlay');
+      if (splash) {
+        splash.dataset.autoEnter = '1';
+        if (splash.classList.contains('siap')) splash.click();
+      }
       await appSplashReady;
-      // Setelah splash ditutup, Dashboard masuk dengan transisi yang halus.
-      await geserMasukDasbor(() => {
-        state.currentPage = 'dashboard';
-        state.slideModuleKey = null;
-        state.navHistory = ['dashboard'];
-        state.scrollPositions = {};
-        applySessionShell();
-        renderCurrentModule();
-      }, () => {});
     } catch (_) { clearWaliSession(); }
   })();
 });
