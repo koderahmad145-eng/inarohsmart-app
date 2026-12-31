@@ -3550,7 +3550,11 @@ function openDashboardSlideModule(moduleKey) {
 }
 
 function startInarohAI() {
-  alert('Fitur percakapan INAROH AI belum dihubungkan. Halaman pembuka sudah siap; tahap berikutnya adalah menghubungkan layanan AI.');
+  if (!state.activeSantri || !waliSessionToken || !String(state.activeSantri.nis || '').trim()) {
+    alert('Silakan login sebagai wali santri terlebih dahulu untuk menggunakan Assistant.');
+    return;
+  }
+  openInarohDevChat();
 }
 
 function closeDashboardSlideModule(onAfterClose = null) {
@@ -7204,5 +7208,150 @@ body[data-hal="saldo"] #androidBottomNav::after {
   background-color: #fff !important;
 }
 </style>
+
+<style id="inaroh-devchat-ui">
+#inarohDevChat{position:relative;display:flex;flex:1;min-height:0;flex-direction:column;background:#F7FAF8;color:#17211D;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+#inarohDevChat .dc-head{display:flex;align-items:center;gap:10px;padding:12px 15px;background:#fff;border-bottom:1px solid #E8EFEA}
+#inarohDevChat .dc-logo{width:42px;height:42px;object-fit:contain;border-radius:50%;background:#F0F8F3}
+#inarohDevChat .dc-name{font-size:14px;font-weight:700;color:#17211D;line-height:1.25}
+#inarohDevChat .dc-online{display:flex;align-items:center;gap:5px;font-size:10px;color:#16A34A;margin-top:3px}
+#inarohDevChat .dc-dot{width:6px;height:6px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 0 rgba(34,197,94,.45);animation:dcPulse 1.8s infinite}
+@keyframes dcPulse{70%{box-shadow:0 0 0 6px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+#inarohDevChat .dc-iconbtn{width:36px;height:36px;border:0;border-radius:11px;background:#F4F8F5;color:#33483B;display:flex;align-items:center;justify-content:center}
+#inarohDevChat .dc-messages{flex:1;min-height:0;overflow-y:auto;padding:16px 13px 20px;display:flex;flex-direction:column;gap:12px}
+#inarohDevChat .dc-bubble{max-width:88%;padding:11px 13px;border-radius:15px;font-size:12.5px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+#inarohDevChat .dc-bubble.assistant{align-self:flex-start;background:#fff;border:1px solid #E8EFEA;border-bottom-left-radius:5px}
+#inarohDevChat .dc-bubble.user{align-self:flex-end;background:#E3F4E9;color:#16452C;border-bottom-right-radius:5px}
+#inarohDevChat .dc-compose{display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #E8EFEA}
+#inarohDevChat .dc-input{flex:1;min-height:42px;max-height:110px;resize:none;border:1px solid #E1EAE3;border-radius:13px;padding:11px 12px;font:400 12px 'Plus Jakarta Sans',system-ui,sans-serif;outline:none;background:#FAFCFA}
+#inarohDevChat .dc-input:focus{border-color:#63B887;box-shadow:0 0 0 3px rgba(0,155,85,.08)}
+#inarohDevChat .dc-send{width:43px;height:43px;border:0;border-radius:13px;background:#009B55;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#inarohDevChat .dc-send:disabled{opacity:.45}
+#inarohDevChat .dc-history{position:absolute;inset:0 0 0 auto;width:min(86%,360px);z-index:8;background:#fff;box-shadow:-12px 0 32px rgba(15,23,42,.15);transform:translateX(105%);transition:transform .34s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column}
+#inarohDevChat .dc-history.open{transform:translateX(0)}
+#inarohDevChat .dc-history-item{display:block;width:100%;text-align:left;padding:13px 15px;border:0;border-bottom:1px solid #F0F3F1;background:#fff}
+#inarohDevChat .dc-history-item:active{background:#F3F8F4}
+#inarohDevChat .dc-modal{position:absolute;inset:0;z-index:12;background:rgba(15,23,42,.32);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;visibility:hidden;transition:opacity .24s ease,visibility .24s ease}
+#inarohDevChat .dc-modal.open{opacity:1;visibility:visible}
+#inarohDevChat .dc-modal-card{width:100%;max-width:320px;background:#fff;border-radius:20px;padding:22px 19px 18px;text-align:center;transform:scale(.94) translateY(8px);transition:transform .3s cubic-bezier(.22,1,.36,1);box-shadow:0 18px 48px rgba(15,23,42,.18)}
+#inarohDevChat .dc-modal.open .dc-modal-card{transform:scale(1) translateY(0)}
+#inarohDevChat .dc-action{min-height:42px;border-radius:12px;padding:0 13px;font-size:11.5px;font-weight:600}
+#inarohDevChat .dc-typing{display:inline-flex;gap:4px;padding:5px 1px}
+#inarohDevChat .dc-typing i{width:5px;height:5px;border-radius:50%;background:#16A34A;animation:dcTyping 1s infinite ease-in-out}
+#inarohDevChat .dc-typing i:nth-child(2){animation-delay:.15s}#inarohDevChat .dc-typing i:nth-child(3){animation-delay:.3s}
+@keyframes dcTyping{0%,60%,100%{opacity:.4;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+</style>
+<script id="inaroh-devchat-runtime">
+const INAROH_ASSISTANT_URL = `${SUPABASE_URL}/functions/v1/inaroh-assistant`;
+let inarohChatConversationId = '';
+let inarohChatBusy = false;
+let inarohChatMessages = [];
+
+async function inarohAssistantRequest(payload) {
+  if (!waliSessionToken || !state.activeSantri?.nis) throw new Error('Sesi wali tidak ditemukan. Silakan login kembali.');
+  const response = await fetch(INAROH_ASSISTANT_URL,{
+    method:'POST',
+    headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY},
+    body:JSON.stringify({...payload,token:waliSessionToken,santri_nis:String(state.activeSantri.nis)})
+  });
+  const data = await response.json().catch(()=>({}));
+  if(!response.ok || data.error || data.success===false) throw new Error(data.error || 'Permintaan Assistant gagal.');
+  return data;
+}
+function inarohChatEscape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function inarohChatRenderMessages(){
+  const box=document.getElementById('dcMessages'); if(!box)return;
+  box.innerHTML=inarohChatMessages.map(m=>`<div class="dc-bubble ${m.role==='user'?'user':'assistant'}">${inarohChatEscape(m.content)}</div>`).join('');
+  box.scrollTop=box.scrollHeight;
+}
+function inarohChatSetBusy(value){
+  inarohChatBusy=Boolean(value);
+  const send=document.getElementById('dcSend'),input=document.getElementById('dcInput');
+  if(send)send.disabled=inarohChatBusy;
+  if(input)input.disabled=inarohChatBusy;
+}
+async function inarohChatCreate(){
+  const data=await inarohAssistantRequest({action:'create_conversation'});
+  inarohChatConversationId=data.conversation.id;
+  inarohChatMessages=data.messages||[];
+  inarohChatRenderMessages();
+  const drawer=document.getElementById('dcHistory'); if(drawer)drawer.classList.remove('open');
+}
+async function inarohChatLoadHistory(){
+  const drawer=document.getElementById('dcHistory'),list=document.getElementById('dcHistoryList');
+  if(!drawer||!list)return;
+  drawer.classList.add('open'); list.innerHTML='<p class="px-4 py-5 text-xs text-slate-400">Memuat riwayat…</p>';
+  try{
+    const data=await inarohAssistantRequest({action:'list_conversations'});
+    if(!data.conversations?.length){list.innerHTML='<p class="px-4 py-5 text-xs text-slate-400">Belum ada riwayat percakapan.</p>';return;}
+    list.innerHTML=data.conversations.map(c=>`<button class="dc-history-item" type="button" data-conversation-id="${inarohChatEscape(c.id)}"><div class="text-[12px] font-semibold text-slate-800 truncate">${inarohChatEscape(c.title||'Percakapan baru')}</div><div class="text-[10px] text-slate-400 mt-1">${new Date(c.updated_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</div></button>`).join('');
+    list.querySelectorAll('[data-conversation-id]').forEach(btn=>btn.addEventListener('click',()=>inarohChatOpenConversation(btn.dataset.conversationId)));
+  }catch(error){list.innerHTML=`<p class="px-4 py-5 text-xs text-rose-500">${inarohChatEscape(error.message)}</p>`;}
+}
+async function inarohChatOpenConversation(id){
+  try{
+    const data=await inarohAssistantRequest({action:'load_conversation',conversation_id:id});
+    inarohChatConversationId=data.conversation.id; inarohChatMessages=data.messages||[];
+    inarohChatRenderMessages(); document.getElementById('dcHistory')?.classList.remove('open');
+  }catch(error){alert(error.message);}
+}
+async function inarohChatSend(){
+  const input=document.getElementById('dcInput'),message=String(input?.value||'').trim();
+  if(!message||inarohChatBusy||!inarohChatConversationId)return;
+  input.value=''; inarohChatMessages.push({role:'user',content:message}); inarohChatRenderMessages(); inarohChatSetBusy(true);
+  const box=document.getElementById('dcMessages');
+  const typing=document.createElement('div');typing.className='dc-bubble assistant';typing.id='dcTyping';typing.innerHTML='<span class="dc-typing"><i></i><i></i><i></i></span>';box?.appendChild(typing);if(box)box.scrollTop=box.scrollHeight;
+  try{
+    const data=await inarohAssistantRequest({action:'send_message',conversation_id:inarohChatConversationId,message});
+    inarohChatMessages.push({role:'assistant',content:data.reply}); inarohChatRenderMessages();
+  }catch(error){inarohChatMessages.push({role:'assistant',content:'Maaf, pesan belum dapat diproses. '+error.message});inarohChatRenderMessages();}
+  finally{inarohChatSetBusy(false);input?.focus();}
+}
+function inarohChatShowEndPrompt(){document.getElementById('dcEndModal')?.classList.add('open');}
+function inarohChatHideEndPrompt(){document.getElementById('dcEndModal')?.classList.remove('open');}
+async function inarohChatStartNew(){inarohChatHideEndPrompt();try{inarohChatSetBusy(true);await inarohChatCreate();}catch(error){alert(error.message);}finally{inarohChatSetBusy(false);document.getElementById('dcInput')?.focus();}}
+async function openInarohDevChat(){
+  if(!state.activeSantri||!waliSessionToken){alert('Silakan login sebagai wali santri terlebih dahulu.');return;}
+  const layer=document.getElementById('dashModuleSlideLayer');
+  const body=layer?.querySelector('.slide-content-body');if(!body)return;
+  body.className='slide-content-body flex flex-col min-h-0 bg-white';
+  body.innerHTML=`
+    <section id="inarohDevChat">
+      <header class="dc-head">
+        <img class="dc-logo" src="https://wykfwddsmgcmmikdrhge.supabase.co/storage/v1/object/sign/aset-aplikasi/inaroh-logo-3d-transparan%20(1).png?token=eyJraWQiOiI5ZWMzOWIwNS0wOTY0LTQ3ZDAtOTFjZi02YzUwZTRkZjQ3ODAiLCJhbGciOiJFUzI1NiJ9.eyJ1cmwiOiJhc2V0LWFwbGlrYXNpL2luYXJvaC1sb2dvLTNkLXRyYW5zcGFyYW4gKDEpLnBuZyIsInNjb3BlIjoiZG93bmxvYWQiLCJpYXQiOjE3OTg2ODMzNjMsImV4cCI6MzMzMzQ2ODMzNn0.g7YWN4ROEh71hgTyW-kqwkDmGKG_1avdVJmZQf4K42YjuJa68jWdyCKxrg6e-9MSrORN4mgb1OeglWjaE0JoMA" alt="Logo Inaroh Smart">
+        <div class="min-w-0 flex-1"><div class="dc-name">DevChat</div><div class="dc-online"><span class="dc-dot"></span>Online</div></div>
+        <button type="button" class="dc-iconbtn" id="dcHistoryBtn" aria-label="Riwayat percakapan"><i data-lucide="history" class="w-4 h-4"></i></button>
+        <button type="button" class="dc-iconbtn" id="dcEndBtn" aria-label="Akhiri percakapan"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </header>
+      <main id="dcMessages" class="dc-messages"></main>
+      <form id="dcForm" class="dc-compose">
+        <textarea id="dcInput" class="dc-input" rows="1" maxlength="2000" placeholder="Tulis pesan Anda…" aria-label="Pesan"></textarea>
+        <button id="dcSend" class="dc-send" type="submit" aria-label="Kirim pesan"><i data-lucide="send" class="w-4 h-4"></i></button>
+      </form>
+      <aside id="dcHistory" class="dc-history">
+        <div class="flex items-center justify-between px-4 py-4 border-b border-slate-100"><div class="text-[13px] font-bold text-slate-800">Riwayat Percakapan</div><button type="button" id="dcHistoryClose" class="dc-iconbtn"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+        <div id="dcHistoryList" class="flex-1 overflow-y-auto"></div>
+      </aside>
+      <div id="dcEndModal" class="dc-modal">
+        <div class="dc-modal-card">
+          <div class="mx-auto mb-3 w-10 h-10 rounded-full bg-green-50 text-green-600 flex items-center justify-center"><i data-lucide="message-square-plus" class="w-5 h-5"></i></div>
+          <h3 class="text-[15px] font-bold text-slate-800">Akhiri percakapan Anda</h3>
+          <p class="text-[11.5px] leading-relaxed text-slate-500 mt-2 mb-5">Apakah Anda ingin membuat percakapan baru?</p>
+          <div class="flex gap-2"><button type="button" id="dcNewChat" class="dc-action flex-1 bg-[#009B55] text-white">Mulai Chat Baru</button><button type="button" id="dcCancel" class="dc-action flex-1 bg-slate-100 text-slate-600">Batal</button></div>
+        </div>
+      </div>
+    </section>`;
+  refreshIcons();
+  document.getElementById('dcHistoryBtn')?.addEventListener('click',inarohChatLoadHistory);
+  document.getElementById('dcHistoryClose')?.addEventListener('click',()=>document.getElementById('dcHistory')?.classList.remove('open'));
+  document.getElementById('dcEndBtn')?.addEventListener('click',inarohChatShowEndPrompt);
+  document.getElementById('dcNewChat')?.addEventListener('click',inarohChatStartNew);
+  document.getElementById('dcCancel')?.addEventListener('click',inarohChatHideEndPrompt);
+  document.getElementById('dcForm')?.addEventListener('submit',e=>{e.preventDefault();inarohChatSend();});
+  document.getElementById('dcInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();inarohChatSend();}});
+  await inarohChatStartNew();
+}
+</script>
+
 </body>
 </html>
