@@ -7087,5 +7087,25 @@ geserKeluarDasbor=function(gambar){
   padding-bottom: 28px !important;
 }
 </style>
+
+<style id="inaroh-tagihan-mutasi-white-bottom-continuity">
+/* Hilangkan pita abu-abu yang terlihat di antara konten TAGIHAN/MUTASI dan navigasi. */
+body.is-dashboard-mode,
+body.is-dashboard-mode #appShell,
+body.is-dashboard-mode #smoothScrollRoot,
+body.is-dashboard-mode #moduleContainer {
+  background: #fff !important;
+}
+body.is-dashboard-mode #smoothScrollRoot:has(#moduleContainer .inaroh-fullpage-module),
+body.is-dashboard-mode #moduleContainer:has(.inaroh-fullpage-module),
+body.is-dashboard-mode #moduleContainer .inaroh-fullpage-module,
+body.is-dashboard-mode #moduleContainer .inaroh-fullpage-module > .inaroh-fullpage-content {
+  background: #fff !important;
+}
+body.is-dashboard-mode #androidBottomNav.app-bottom-nav,
+body.is-dashboard-mode #androidBottomNav.app-bottom-nav .nav-slider-track {
+  background: #fff !important;
+}
+</style>
 </body>
 </html>
