@@ -3547,6 +3547,7 @@ function startInarohAI() {
 }
 
 function closeDashboardSlideModule(onAfterClose = null) {
+  if (typeof inarohChatViewportCleanup === 'function') { inarohChatViewportCleanup(); inarohChatViewportCleanup = null; }
   const layer = document.getElementById('dashModuleSlideLayer');
   if (!layer || !layer.classList.contains('is-visible')) {
     state.slideModuleKey = null;
@@ -3578,6 +3579,7 @@ function closeDashboardSlideModule(onAfterClose = null) {
 }
 
 function closeDashboardSlideModuleImmediate() {
+  if (typeof inarohChatViewportCleanup === 'function') { inarohChatViewportCleanup(); inarohChatViewportCleanup = null; }
   if (moduleSlideCloseTimer) {
     clearTimeout(moduleSlideCloseTimer);
     moduleSlideCloseTimer = null;
@@ -7200,7 +7202,12 @@ body[data-hal="saldo"] #androidBottomNav::after {
 
 <style id="inaroh-devchat-ui">
 #inarohDevChat{position:relative;display:flex;flex:1;width:100%;height:100%;min-height:0;overflow:hidden;flex-direction:column;background:#F7FAF8;color:#17211D;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
-#dashModuleSlideLayer:has(#inarohDevChat) .slide-content-body{display:flex;flex:1;min-height:0;height:100%;overflow:hidden;padding:0!important}
+#dashModuleSlideLayer:has(#inarohDevChat){height:100dvh;height:100svh;overflow:hidden!important;overscroll-behavior:none!important;touch-action:none!important}
+#dashModuleSlideLayer:has(#inarohDevChat) .slide-content-body{display:flex;flex:1 1 0;min-height:0;height:100%;overflow:hidden!important;overscroll-behavior:none!important;touch-action:none!important;padding:0!important}
+#inarohDevChat,#inarohDevChat *{ -webkit-tap-highlight-color:transparent}
+#inarohDevChat .dc-head,#inarohDevChat .dc-compose{touch-action:none!important}
+#inarohDevChat .dc-messages,#inarohDevChat #dcHistoryList{touch-action:pan-y!important;overscroll-behavior:contain!important}
+html.dc-chat-lock,body.dc-chat-lock{overflow:hidden!important;overscroll-behavior:none!important;touch-action:none!important}
 #inarohDevChat .dc-head{display:flex;align-items:center;gap:10px;padding:12px 15px;background:#fff;border-bottom:1px solid #E8EFEA;flex:0 0 auto;z-index:2}
 #inarohDevChat .dc-logo{width:42px;height:42px;object-fit:contain;border-radius:50%;background:#F0F8F3}
 #inarohDevChat .dc-name{font-size:14px;font-weight:700;color:#17211D;line-height:1.25}
@@ -7299,24 +7306,45 @@ async function inarohChatSend(){
   finally{inarohChatSetBusy(false);input?.focus();}
 }
 let inarohChatViewportCleanup = null;
+let inarohChatScrollLock = null;
 function inarohChatBindKeyboard(){
   if(inarohChatViewportCleanup) inarohChatViewportCleanup();
   const root=document.getElementById('inarohDevChat'), vv=window.visualViewport;
-  if(!root||!vv)return;
+  if(!root)return;
+  const pageY=window.scrollY||window.pageYOffset||0;
+  const body=document.body,htmlEl=document.documentElement;
+  const oldBody={position:body.style.position,top:body.style.top,left:body.style.left,right:body.style.right,width:body.style.width,overflow:body.style.overflow};
+  const oldHtml={overflow:htmlEl.style.overflow};
+  htmlEl.classList.add('dc-chat-lock');body.classList.add('dc-chat-lock');
+  body.style.position='fixed';body.style.top=(-pageY)+'px';body.style.left='0';body.style.right='0';body.style.width='100%';body.style.overflow='hidden';
   let raf=0;
   const update=()=>{
     cancelAnimationFrame(raf);
     raf=requestAnimationFrame(()=>{
       const input=document.getElementById('dcInput');
-      const focused=input&&document.activeElement===input;
-      const lift=focused?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
+      const focused=!!input&&document.activeElement===input;
+      const lift=focused&&vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
       root.style.setProperty('--dc-keyboard-lift',Math.round(lift)+'px');
     });
   };
-  vv.addEventListener('resize',update);vv.addEventListener('scroll',update);
-  document.getElementById('dcInput')?.addEventListener('focus',update);
-  document.getElementById('dcInput')?.addEventListener('blur',()=>root.style.setProperty('--dc-keyboard-lift','0px'));
-  inarohChatViewportCleanup=()=>{cancelAnimationFrame(raf);vv.removeEventListener('resize',update);vv.removeEventListener('scroll',update);};
+  const onGesture=e=>{if(document.getElementById('inarohDevChat'))e.preventDefault();};
+  document.addEventListener('gesturestart',onGesture,{passive:false});
+  document.addEventListener('gesturechange',onGesture,{passive:false});
+  document.addEventListener('gestureend',onGesture,{passive:false});
+  vv?.addEventListener('resize',update);vv?.addEventListener('scroll',update);
+  const input=document.getElementById('dcInput');
+  input?.addEventListener('focus',update);
+  input?.addEventListener('blur',()=>root.style.setProperty('--dc-keyboard-lift','0px'));
+  inarohChatScrollLock=()=>{
+    body.classList.remove('dc-chat-lock');htmlEl.classList.remove('dc-chat-lock');
+    Object.assign(body.style,oldBody);Object.assign(htmlEl.style,oldHtml);
+    window.scrollTo(0,pageY);inarohChatScrollLock=null;
+  };
+  inarohChatViewportCleanup=()=>{
+    cancelAnimationFrame(raf);vv?.removeEventListener('resize',update);vv?.removeEventListener('scroll',update);
+    document.removeEventListener('gesturestart',onGesture);document.removeEventListener('gesturechange',onGesture);document.removeEventListener('gestureend',onGesture);
+    inarohChatScrollLock?.();
+  };
   update();
 }
 function inarohChatShowEndPrompt(){document.getElementById('dcEndModal')?.classList.add('open');}
