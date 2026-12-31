@@ -7220,7 +7220,7 @@ html.dc-chat-lock,body.dc-chat-lock{overflow:hidden!important;overscroll-behavio
 #inarohDevChat .dc-bubble.assistant{align-self:flex-start;background:#fff;border:1px solid #E8EFEA;border-bottom-left-radius:5px}
 #inarohDevChat .dc-bubble.user{align-self:flex-end;background:#E3F4E9;color:#16452C;border-bottom-right-radius:5px}
 #inarohDevChat .dc-compose{position:relative;z-index:3;display:flex;align-items:flex-end;gap:8px;flex:0 0 auto;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #E8EFEA;transform:none;transition:none;will-change:auto}
-#inarohDevChat .dc-input{flex:1;min-height:42px;max-height:110px;resize:none;border:1px solid #E1EAE3;border-radius:13px;padding:11px 12px;font:400 12px 'Plus Jakarta Sans',system-ui,sans-serif;outline:none;background:#FAFCFA}
+#inarohDevChat .dc-input{box-sizing:border-box;display:block;flex:1;min-height:42px;height:42px;max-height:110px;overflow-y:hidden;resize:none;border:1px solid #E1EAE3;border-radius:13px;padding:11px 12px;font:400 12px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;outline:none;background:#FAFCFA}
 #inarohDevChat .dc-input:focus{border-color:#63B887;box-shadow:0 0 0 3px rgba(0,155,85,.08)}
 #inarohDevChat .dc-send{width:43px;height:43px;border:0;border-radius:13px;background:#009B55;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background-color .12s ease,transform .12s ease,opacity .12s ease}
 #inarohDevChat .dc-send:active,#inarohDevChat .dc-iconbtn:active{transform:scale(.96);background-color:#007F45}
@@ -7261,6 +7261,14 @@ function inarohChatRenderMessages(){
   const box=document.getElementById('dcMessages'); if(!box)return;
   box.innerHTML=inarohChatMessages.map(m=>`<div class="dc-bubble ${m.role==='user'?'user':'assistant'}">${inarohChatEscape(m.content)}</div>`).join('');
   box.scrollTop=box.scrollHeight;
+}
+function inarohChatResizeInput(){
+  const input=document.getElementById('dcInput');
+  if(!input)return;
+  input.style.height='42px';
+  const next=Math.min(input.scrollHeight,110);
+  input.style.height=Math.max(42,next)+'px';
+  input.style.overflowY=input.scrollHeight>110?'auto':'hidden';
 }
 function inarohChatSetBusy(value){
   inarohChatBusy=Boolean(value);
@@ -7327,10 +7335,11 @@ function inarohChatBindKeyboard(){
       // Resize the chat viewport itself. Flexbox then keeps both headers and
       // the composer in place while only the message list gives up height.
       const visibleBottom=viewportTop+viewportHeight;
-      const available=Math.max(180,visibleBottom-rootTop);
+      const available=Math.max(0,visibleBottom-rootTop);
       root.style.setProperty('--dc-available-height',Math.round(available)+'px');
       const messages=document.getElementById('dcMessages');
       if(messages)messages.style.scrollPaddingBottom='16px';
+      inarohChatResizeInput();
     });
   };
   const onGesture=e=>{if(document.getElementById('inarohDevChat'))e.preventDefault();};
@@ -7340,8 +7349,14 @@ function inarohChatBindKeyboard(){
   vv?.addEventListener('resize',update);vv?.addEventListener('scroll',update);
   window.addEventListener('resize',update);
   const input=document.getElementById('dcInput');
+  const resizeInput=()=>inarohChatResizeInput();
+  input?.addEventListener('input',resizeInput);
   input?.addEventListener('focus',()=>{update();});
   input?.addEventListener('blur',()=>{requestAnimationFrame(update);});
+  const inputResizeObserver=typeof ResizeObserver!=='undefined'&&input
+    ? new ResizeObserver(()=>requestAnimationFrame(update))
+    : null;
+  if(inputResizeObserver)inputResizeObserver.observe(input);
   inarohChatScrollLock=()=>{
     body.classList.remove('dc-chat-lock');htmlEl.classList.remove('dc-chat-lock');
     Object.assign(body.style,oldBody);Object.assign(htmlEl.style,oldHtml);
@@ -7351,6 +7366,8 @@ function inarohChatBindKeyboard(){
   inarohChatViewportCleanup=()=>{
     cancelAnimationFrame(raf);vv?.removeEventListener('resize',update);vv?.removeEventListener('scroll',update);
     window.removeEventListener('resize',update);
+    input?.removeEventListener('input',resizeInput);
+    inputResizeObserver?.disconnect();
     document.removeEventListener('gesturestart',onGesture);document.removeEventListener('gesturechange',onGesture);document.removeEventListener('gestureend',onGesture);
     inarohChatScrollLock?.();
   };
@@ -7399,6 +7416,7 @@ async function openInarohDevChat(){
   document.getElementById('dcCancel')?.addEventListener('click',inarohChatHideEndPrompt);
   document.getElementById('dcForm')?.addEventListener('submit',e=>{e.preventDefault();inarohChatSend();});
   document.getElementById('dcInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();inarohChatSend();}});
+  inarohChatResizeInput();
   await inarohChatStartNew();
 }
 </script>
