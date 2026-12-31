@@ -2360,8 +2360,6 @@ function playAppOpenSplash() {
         splash.classList.add('siap');
         splash.tabIndex = 0;
         splash.setAttribute('role', 'button');
-        // Sesi aktif yang sudah menyiapkan Dashboard boleh melanjutkan otomatis.
-        if (splash.dataset.autoEnter === '1') splash.click();
       }
     })(awal);
   };
@@ -6643,11 +6641,8 @@ document.addEventListener('DOMContentLoaded', () => {
       state.scrollPositions = {};
       applySessionShell();
       renderCurrentModule();
-      const splash = document.getElementById('appSplashOverlay');
-      if (splash) {
-        splash.dataset.autoEnter = '1';
-        if (splash.classList.contains('siap')) splash.click();
-      }
+      // Sesi aktif sudah siap di balik splash; tunggu ketukan pengguna.
+      // Ketukan menjalankan zoom logo ke header Dashboard lalu membuka layar.
       await appSplashReady;
     } catch (_) { clearWaliSession(); }
   })();
