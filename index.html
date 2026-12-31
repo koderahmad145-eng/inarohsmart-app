@@ -7206,16 +7206,15 @@ body[data-hal="saldo"] #androidBottomNav::after {
    deliberately overrides the global safe-area positioning rule above. */
 #dashModuleSlideLayer:has(#inarohDevChat){
   position:fixed!important;
-  top:var(--dc-panel-top,calc(64px + env(safe-area-inset-top,0px)))!important;
+  top:var(--dc-vv-top,var(--wls-safe-top))!important;
   bottom:auto!important;
-  height:var(--dc-panel-height,calc(100dvh - 64px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))!important;
-  max-height:var(--dc-panel-height,calc(100dvh - 64px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))!important;
-  padding-top:0!important;
+  height:var(--dc-vv-height,calc(100dvh - var(--wls-safe-top) - var(--wls-safe-bottom)))!important;
+  max-height:var(--dc-vv-height,calc(100dvh - var(--wls-safe-top) - var(--wls-safe-bottom)))!important;
   box-sizing:border-box;
   overflow:hidden!important;
   overscroll-behavior:none!important;
   touch-action:none!important;
-  transition:transform var(--page-trans-dur) var(--slider-ease),height .20s cubic-bezier(.22,1,.36,1),max-height .20s cubic-bezier(.22,1,.36,1)
+  transition:transform var(--page-trans-dur) var(--slider-ease)
 }
 #dashModuleSlideLayer:has(#inarohDevChat) .slide-content-body{
   display:flex;
@@ -7335,31 +7334,25 @@ function inarohChatBindKeyboard(){
   if(inarohChatViewportCleanup) inarohChatViewportCleanup();
   const root=document.getElementById('inarohDevChat');
   const layer=document.getElementById('dashModuleSlideLayer');
-  const header=document.getElementById('dashboardTopHeader');
   const vv=window.visualViewport;
   if(!root||!layer)return;
 
   const previous={
-    top:layer.style.getPropertyValue('--dc-panel-top'),
-    height:layer.style.getPropertyValue('--dc-panel-height')
+    top:layer.style.getPropertyValue('--dc-vv-top'),
+    height:layer.style.getPropertyValue('--dc-vv-height')
   };
   let raf=0;
 
-  // Keep the slide panel's upper edge anchored immediately below the
-  // dashboard header. Only its lower edge follows the visible viewport.
-  const panelTop=()=>{
-    const headerBottom=header?header.getBoundingClientRect().bottom:64;
-    return Math.max(0,Math.round(headerBottom));
-  };
   const update=()=>{
     cancelAnimationFrame(raf);
     raf=requestAnimationFrame(()=>{
       if(!document.getElementById('inarohDevChat'))return;
-      const top=panelTop();
-      const viewportBottom=vv?(vv.offsetTop+vv.height):window.innerHeight;
-      const height=Math.max(1,Math.round(viewportBottom-top));
-      layer.style.setProperty('--dc-panel-top',top+'px');
-      layer.style.setProperty('--dc-panel-height',height+'px');
+      // Use one viewport measurement for the entire panel. The visible viewport
+      // can move as well as shrink on iOS, so both offsetTop and height matter.
+      const top=vv?vv.offsetTop:0;
+      const height=vv?vv.height:window.innerHeight;
+      layer.style.setProperty('--dc-vv-top',Math.max(0,Math.round(top))+'px');
+      layer.style.setProperty('--dc-vv-height',Math.max(1,Math.round(height))+'px');
     });
   };
 
@@ -7367,8 +7360,6 @@ function inarohChatBindKeyboard(){
     if(document.getElementById('inarohDevChat'))e.preventDefault();
   };
 
-  document.documentElement.classList.add('dc-chat-lock');
-  document.body.classList.add('dc-chat-lock');
   document.addEventListener('gesturestart',onGesture,{passive:false});
   document.addEventListener('gesturechange',onGesture,{passive:false});
   document.addEventListener('gestureend',onGesture,{passive:false});
@@ -7386,12 +7377,10 @@ function inarohChatBindKeyboard(){
     document.removeEventListener('gesturestart',onGesture);
     document.removeEventListener('gesturechange',onGesture);
     document.removeEventListener('gestureend',onGesture);
-    document.documentElement.classList.remove('dc-chat-lock');
-    document.body.classList.remove('dc-chat-lock');
-    if(previous.top)layer.style.setProperty('--dc-panel-top',previous.top);
-    else layer.style.removeProperty('--dc-panel-top');
-    if(previous.height)layer.style.setProperty('--dc-panel-height',previous.height);
-    else layer.style.removeProperty('--dc-panel-height');
+    if(previous.top)layer.style.setProperty('--dc-vv-top',previous.top);
+    else layer.style.removeProperty('--dc-vv-top');
+    if(previous.height)layer.style.setProperty('--dc-vv-height',previous.height);
+    else layer.style.removeProperty('--dc-vv-height');
     inarohChatViewportCleanup=null;
   };
 
