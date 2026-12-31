@@ -7042,5 +7042,50 @@ geserKeluarDasbor=function(gambar){
   text-transform: uppercase !important;
 }
 </style>
+
+<style id="inaroh-bottom-safearea-shimmer-fix">
+/* TAGIHAN dan MUTASI: navigasi putih mengisi hingga batas bawah safe area iOS. */
+#androidBottomNav.app-bottom-nav {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  max-width: min(100vw, var(--wls-app-width, 460px)) !important;
+  height: calc(var(--bottom-nav-h, 64px) + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  box-sizing: border-box !important;
+  background: #fff !important;
+  border-top: 1px solid #F1F5F9 !important;
+  z-index: 65 !important;
+}
+#androidBottomNav.app-bottom-nav::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: env(safe-area-inset-bottom, 0px);
+  background: #fff;
+  pointer-events: none;
+}
+#androidBottomNav .nav-slider-track {
+  height: var(--bottom-nav-h, 64px) !important;
+  background: #fff !important;
+}
+/* Kedua shimmer memakai ruang vertikal yang sama sampai tepat di atas navigasi. */
+#moduleContainer .inaroh-fullpage-module > .inaroh-fullpage-content {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  background: #fff !important;
+}
+#moduleContainer .inaroh-fullpage-module .inaroh-kasir-reference-skeleton {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-height: 100% !important;
+  background: #fff !important;
+  padding-bottom: 28px !important;
+}
+</style>
 </body>
 </html>
