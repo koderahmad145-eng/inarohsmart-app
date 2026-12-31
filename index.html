@@ -2257,8 +2257,8 @@ function getLoginBoxIllustrationHtml() {
 }
 
 // Transisi "shared element": logo splash mengecil & mendarat di logo header
-function jalankanTransisiLogo(splash) {
-  const selesai = () => splash.classList.add('is-done');
+function jalankanTransisiLogo(splash, onDone) {
+  const selesai = () => { splash.classList.add('is-done'); if (typeof onDone === 'function') onDone(); };
   const halus = 'cubic-bezier(.65,0,.25,1)';
   const pudar = () => {
     splash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' });
@@ -2340,7 +2340,9 @@ function playAppOpenSplash() {
   const splash = document.getElementById('appSplashOverlay');
   const bar = document.getElementById('sp-isiBar');
   const teks = document.getElementById('sp-persen');
-  if (!splash) return;
+  if (!splash) return Promise.resolve();
+  let izinkanMasuk;
+  const siapMasuk = new Promise(resolve => { izinkanMasuk = resolve; });
 
   let dimulai = false;
   const mulai = () => {
@@ -2365,7 +2367,7 @@ function playAppOpenSplash() {
   const masuk = () => {
     if (splash.classList.contains('keluar')) return;
     splash.classList.add('keluar');
-    jalankanTransisiLogo(splash);
+    jalankanTransisiLogo(splash, izinkanMasuk);
   };
   splash.addEventListener('click', () => {
     if (splash.classList.contains('siap')) masuk();
@@ -2376,6 +2378,7 @@ function playAppOpenSplash() {
 
   document.fonts.ready.then(mulai);
   setTimeout(mulai, 1500);
+  return siapMasuk;
 }
 
 const SLIDER_ANIM_MS = 510;
@@ -6594,7 +6597,7 @@ bindInfoCarouselSwipe=function(){
 
 document.addEventListener('DOMContentLoaded', () => {
   bindZoomLockGuards();
-  playAppOpenSplash();
+  const appSplashReady = playAppOpenSplash();
   syncDashboardTopBadge();
   syncLoginFormSavedUserState();
   try { localStorage.removeItem(GLOBAL_LOGIN_KEY); } catch (_) {}
@@ -6630,8 +6633,10 @@ document.addEventListener('DOMContentLoaded', () => {
       state.activeSantri = mapWaliDataSantri(payload.santri);
       await loadSantriSubData(state.activeSantri, payload);
 
-      // Pemulihan sesi setelah refresh memakai transisi masuk yang sama
-      // dengan login normal, agar Dashboard tidak muncul mendadak/berantakan.
+      // Jangan tampilkan Dashboard sebelum pengguna menekan KETUK UNTUK MASUK.
+      // Verifikasi dan pemuatan data boleh selesai di balik splash.
+      await appSplashReady;
+      // Setelah splash ditutup, Dashboard masuk dengan transisi yang halus.
       await geserMasukDasbor(() => {
         state.currentPage = 'dashboard';
         state.slideModuleKey = null;
