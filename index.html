@@ -6741,8 +6741,11 @@ setLoginError=(function(asli){return function(pesan){
 <style id="login-logout-halus">
 /* latar dikunci selama pop-up login terbuka */
 html.kunci-login,html.kunci-login body{overflow:hidden!important;overscroll-behavior:none!important}
-html.kunci-login body{position:fixed!important;top:0;left:0;right:0;height:var(--tinggi-kunci)!important}
-html.kunci-login #appShell{height:var(--tinggi-shell)!important;min-height:var(--tinggi-shell)!important;max-height:var(--tinggi-shell)!important}
+/* Jangan mengunci BODY sebagai fixed: pada Safari iOS perubahan visualViewport
+   saat sheet/keyboard muncul dapat mengubah skala dan posisi seluruh halaman.
+   Cukup kunci scroll dan ukuran appShell; backdrop login tetap di luar shell. */
+html.kunci-login body{position:relative!important;top:auto!important;left:auto!important;right:auto!important;height:auto!important;min-height:0!important}
+html.kunci-login #appShell{height:var(--tinggi-shell)!important;min-height:var(--tinggi-shell)!important;max-height:var(--tinggi-shell)!important;flex:none!important}
 html.kunci-login #smoothScrollRoot{overflow:hidden!important;touch-action:none}
 
 /* pop-up login: hanya opacity dan transform supaya ringan */
