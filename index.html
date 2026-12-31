@@ -6538,9 +6538,11 @@ openModal = (function(asli) { return function(id) {
 /* panel login naik mengikuti keyboard */
 function angkatPanel(){
   const vv=window.visualViewport, m=document.getElementById('modalLoginForm');
-  const n=vv&&m&&m.classList.contains('is-open')?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
-  const lama=parseFloat(document.documentElement.style.getPropertyValue('--keyboard-lift'))||0;
-  if(n===0||Math.abs(n-lama)>24) document.documentElement.style.setProperty('--keyboard-lift',Math.round(n)+'px');
+  const akar=document.documentElement;
+  const tinggiAwal=parseFloat(akar.style.getPropertyValue('--tinggi-kunci'))||window.innerHeight;
+  const n=vv&&m&&m.classList.contains('is-open')?Math.max(0,tinggiAwal-vv.height-vv.offsetTop):0;
+  const lama=parseFloat(akar.style.getPropertyValue('--keyboard-lift'))||0;
+  if(n===0||Math.abs(n-lama)>12) akar.style.setProperty('--keyboard-lift',Math.round(n)+'px');
 }
 if(window.visualViewport){visualViewport.addEventListener('resize',angkatPanel);visualViewport.addEventListener('scroll',angkatPanel);}
 closeModal=(function(asli){return function(id,instant=false){
@@ -6744,8 +6746,14 @@ html.kunci-login,html.kunci-login body{overflow:hidden!important;overscroll-beha
 /* Jangan mengunci BODY sebagai fixed: pada Safari iOS perubahan visualViewport
    saat sheet/keyboard muncul dapat mengubah skala dan posisi seluruh halaman.
    Cukup kunci scroll dan ukuran appShell; backdrop login tetap di luar shell. */
-html.kunci-login body{position:relative!important;top:auto!important;left:auto!important;right:auto!important;height:auto!important;min-height:0!important}
-html.kunci-login #appShell{height:var(--tinggi-shell)!important;min-height:var(--tinggi-shell)!important;max-height:var(--tinggi-shell)!important;flex:none!important}
+html.kunci-login body{position:relative!important;top:auto!important;left:auto!important;right:auto!important;height:100%!important;min-height:100%!important}
+html.kunci-login #appShell{
+  position:fixed!important;top:0!important;bottom:auto!important;left:50%!important;right:auto!important;
+  width:min(100vw,460px)!important;max-width:460px!important;
+  height:var(--tinggi-shell)!important;min-height:var(--tinggi-shell)!important;max-height:var(--tinggi-shell)!important;
+  margin:0!important;transform:translate3d(-50%,0,0)!important;flex:none!important;
+  animation:none!important;transition:none!important;zoom:1!important;
+}
 html.kunci-login #smoothScrollRoot{overflow:hidden!important;touch-action:none}
 
 /* pop-up login: hanya opacity dan transform supaya ringan */
@@ -6780,15 +6788,8 @@ html.kunci-login #smoothScrollRoot{overflow:hidden!important;touch-action:none}
   /* geseran jari tidak diteruskan ke latar */
   m.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 
-  /* iOS: cegah halaman terdorong ke atas saat kolom diketuk */
-  if(/iP(hone|ad|od)/.test(navigator.userAgent)) m.querySelectorAll('input').forEach(i=>
-    i.addEventListener('touchend',e=>{
-      if(document.activeElement===i) return;
-      e.preventDefault();
-      i.style.transform='translateY(-2000px)';
-      i.focus({preventScroll:true});
-      requestAnimationFrame(()=>requestAnimationFrame(()=>i.style.transform=''));
-    }));
+  /* Fokus input dibiarkan native. Ukuran font 16px sudah mencegah auto-zoom iOS;
+     memindahkan input keluar layar sebelum focus justru dapat memicu lompatan viewport. */
 
   /* panel mengikuti keyboard sekali jalan, tidak memantul saat pindah kolom */
   const vv=window.visualViewport;
