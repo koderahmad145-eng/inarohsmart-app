@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual" />
 <meta name="theme-color" content="#FFFFFF" />
 <meta name="color-scheme" content="light" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -1405,8 +1405,8 @@ body #moduleContainer{flex:1;min-height:0;display:flex;flex-direction:column}
 .petunjuk-tgl{font-size:11px;color:#64748B;margin:4px 2px 0}
 
 /* ===== PERBAIKAN 3 ===== */
-#modalLoginForm .modal-sheet-panel{margin-bottom:0!important;overflow:visible!important;max-height:none!important;translate:0 calc(-1 * var(--keyboard-lift,0px));transition:transform .55s cubic-bezier(.32,.72,0,1),translate .3s cubic-bezier(.32,.72,0,1)!important}
-#modalLoginForm .modal-sheet-panel::after{content:'';position:absolute;left:0;right:0;top:calc(100% - 1px);height:100vh;background:#fff}
+
+
 .ikon-menu-img{width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none}
 .dash-menu-tile{background:transparent!important;overflow:hidden}
 .ikon-dompet{width:36px;height:auto;mix-blend-mode:multiply;pointer-events:none}
@@ -1497,41 +1497,12 @@ body.is-dashboard-mode *:has(> .dash-scroll-area){background:linear-gradient(var
 }
 
 /* Form login tetap terangkat mengikuti keyboard, tanpa properti translate terpisah. */
-#modalLoginForm .modal-sheet-panel {
-  position: fixed;
-  left: 50%;
-  bottom: 0;
-  width: 100%;
-  max-width: 460px;
-  margin-bottom: 0 !important;
-  overflow: visible !important;
-  max-height: none !important;
-  translate: none !important;
-  transform: translate3d(-50%, calc(100% + var(--keyboard-lift, 0px)), 0);
-  transition: transform .45s cubic-bezier(.32, .72, 0, 1) !important;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  will-change: transform;
-}
-#modalLoginForm.is-open .modal-sheet-panel {
-  transform: translate3d(-50%, calc(-1 * var(--keyboard-lift, 0px)), 0);
-}
-#modalLoginForm.is-closing .modal-sheet-panel {
-  transform: translate3d(-50%, calc(100% + var(--keyboard-lift, 0px)), 0) !important;
-  transition: transform .36s cubic-bezier(.22, 1, .36, 1) !important;
-}
-#modalLoginForm .modal-sheet-panel::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% - 1px);
-  height: 100vh;
-  background: #fff;
-  pointer-events: none;
-}
+
+
+
+
 @media (min-width: 768px) {
-  #modalLoginForm .modal-sheet-panel { max-width: 540px; }
+  
 }
 
 /* Transisi halaman login -> dashboard tetap dipertahankan. */
@@ -1546,10 +1517,8 @@ body.is-dashboard-mode *:has(> .dash-scroll-area){background:linear-gradient(var
 @media (prefers-reduced-motion: reduce) {
   #stackSlideOverlay { transition-duration: .01ms !important; }
   .modal-backdrop-clean,
-  .modal-backdrop-clean.is-closing,
-  .modal-backdrop-clean.is-closing .modal-sheet-panel,
-  #modalLoginForm .modal-sheet-panel,
-  #modalLoginForm.is-closing .modal-sheet-panel {
+.modal-backdrop-clean.is-closing,
+.modal-backdrop-clean.is-closing .modal-sheet-panel{
     transition-duration: .01ms !important;
   }
 }
@@ -1621,24 +1590,12 @@ body::after { bottom: 0; height: var(--wls-safe-bottom); }
 }
 
 /* Saat loading, sembunyikan hanya baris bantuan; NIS, TTL, dan MASUK tetap terlihat. */
-#modalLoginForm.is-loading-compact .login-help-row {
-  display: none !important;
-}
-#modalLoginForm.is-loading-compact .modal-sheet-panel {
-  padding-bottom: max(22px, env(safe-area-inset-bottom, 0px)) !important;
-}
+
+
 
 /* Login sheet memudar halus saat dashboard mulai masuk. */
-#modalLoginForm.is-transition-fading {
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transition: opacity .48s cubic-bezier(.22,1,.36,1) !important;
-}
-#modalLoginForm.is-transition-fading .modal-sheet-panel {
-  opacity: 0 !important;
-  transform: translate3d(-50%, 16px, 0) !important;
-  transition: opacity .48s cubic-bezier(.22,1,.36,1), transform .48s cubic-bezier(.22,1,.36,1) !important;
-}
+
+
 
 /* Area transisi halaman tidak masuk ke safe area putih. */
 #dashModuleSlideLayer,
@@ -1711,7 +1668,7 @@ body::before{top:0;bottom:auto;height:env(safe-area-inset-top,0px)}
 body::after{bottom:0;top:auto;height:env(safe-area-inset-bottom,0px)}
 .modal-backdrop-clean,.center-popup-backdrop,.login-intip-backdrop,.santri-idcard-backdrop,#loadingBackdropOverlay{top:env(safe-area-inset-top,0px)!important;bottom:env(safe-area-inset-bottom,0px)!important}
 .modal-backdrop-clean,.login-intip-backdrop,.santri-idcard-backdrop{background:rgba(15,23,42,.62)!important;-webkit-backdrop-filter:blur(2px)!important;backdrop-filter:blur(2px)!important}
-#modalLoginForm{transition:opacity .42s ease!important}
+
 .login-screen-gradient::before{background:linear-gradient(180deg,#FFF 0,#FFF calc(env(safe-area-inset-top,0px) + 8px),rgba(255,255,255,0) 22%,rgba(255,255,255,0) 76%,rgba(255,255,255,.7) 90%,#FFF 100%)!important}
 .login-bottom-sheet-card{background:linear-gradient(180deg,rgba(255,255,255,.9) 0%,#FFF 28%)!important}
 #appShell.ghost-halaman{
@@ -1762,25 +1719,25 @@ body::after{bottom:0;top:auto;height:env(safe-area-inset-bottom,0px)}
 [onclick^="openPusatBantuanSlide"] svg rect{fill:#006B3B}
 .login-center-art-frame::before{display:none!important}
 .login-center-art-frame img{filter:drop-shadow(0 12px 20px rgba(6,78,59,.22))!important}
-#modalLoginForm .login-help-row{overflow:hidden;max-height:48px;transition:max-height .55s cubic-bezier(.32,.72,0,1),opacity .35s ease,margin .55s cubic-bezier(.32,.72,0,1),padding .55s cubic-bezier(.32,.72,0,1)}
-#modalLoginForm.is-loading-compact .login-help-row{display:block!important;max-height:0;opacity:0;margin-top:0!important;padding-top:0!important}
-#modalLoginForm.is-loading-compact .modal-sheet-panel{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
+
+
+
 </style>
 <style id="fix-keyboard-vv">
 :root{--wls-app-width:460px;--vvh:100dvh;--vv-top:0px}
 html,body{margin:0!important;overscroll-behavior:none!important}
-html.kunci-login,html.kunci-login body{overflow:hidden!important;overscroll-behavior:none!important}
-html.kunci-login body{position:relative!important;height:100%!important;min-height:100%!important}
-html.kunci-login #appShell{position:fixed!important;top:0!important;bottom:auto!important;left:50%!important;right:auto!important;width:min(100vw,var(--wls-app-width))!important;max-width:var(--wls-app-width)!important;height:var(--tinggi-shell)!important;min-height:var(--tinggi-shell)!important;max-height:var(--tinggi-shell)!important;margin:0!important;transform:translate3d(-50%,0,0)!important;flex:none!important;animation:none!important;transition:none!important;zoom:1!important}
-html.kunci-login #smoothScrollRoot{overflow:hidden!important;touch-action:none!important}
-html body #modalLoginForm{position:fixed!important;top:var(--vv-top,0px)!important;bottom:auto!important;left:50%!important;right:auto!important;width:min(100vw,var(--wls-app-width))!important;max-width:var(--wls-app-width)!important;height:var(--vvh,100dvh)!important;max-height:var(--vvh,100dvh)!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;overflow:hidden!important;transform:translate3d(-50%,0,0)!important;padding:0!important}
-html body #modalLoginForm .modal-sheet-panel{position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;width:100%!important;max-width:var(--wls-app-width)!important;max-height:calc(var(--vvh,100dvh) - 8px)!important;margin:0 auto!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch!important;box-sizing:border-box!important;translate:none!important;transform:translate3d(0,100%,0)!important;transition:transform .45s cubic-bezier(.32,.72,0,1)!important;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
-html body #modalLoginForm.is-open .modal-sheet-panel{transform:translate3d(0,0,0)!important}
-html body #modalLoginForm.is-closing .modal-sheet-panel{transform:translate3d(0,100%,0)!important;transition:transform .36s cubic-bezier(.22,1,.36,1)!important}
-html body #modalLoginForm.is-transition-fading .modal-sheet-panel{opacity:0!important;transform:translate3d(0,16px,0)!important;transition:opacity .48s cubic-bezier(.22,1,.36,1),transform .48s cubic-bezier(.22,1,.36,1)!important}
-html body #modalLoginForm .modal-sheet-panel::after{display:none!important}
+
+
+
+
+
+
+
+
+
+
 html body #modalLoginForm input,html body #modalLoginForm textarea,html body #modalLoginForm select{font-size:16px!important}
-html body #modalLoginForm.is-loading-compact .modal-sheet-panel{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
+
 body.chat-open #androidBottomNav,body.chat-open .app-bottom-nav{display:none!important}
 body.chat-open #smoothScrollRoot{padding-bottom:0!important}
 body.chat-open #inarohDevChat .dc-compose{flex:0 0 auto!important;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
@@ -3280,14 +3237,31 @@ function openModal(id) {
   el.classList.remove('is-closing');
   if (id === 'modalLoginForm') {
     syncLoginFormSavedUserState();
+    resetKolomLogin();
   }
   el.classList.add('is-open');
   refreshIcons();
+  if (id === 'modalLoginForm') {
+    setTimeout(() => {
+      if (!el.classList.contains('is-open')) return;
+      document.getElementById('loginPhone')?.focus({ preventScroll: true });
+      angkatPanel();
+    }, 460);
+  }
+}
+
+function resetKolomLogin() {
+  const hp = document.getElementById('loginPhone'), sandi = document.getElementById('loginPassword');
+  const tombol = document.getElementById('toggleWaliPassword');
+  if (hp) hp.value = '';
+  if (sandi) { sandi.value = ''; sandi.type = 'password'; }
+  if (tombol) { tombol.textContent = 'Lihat'; tombol.setAttribute('aria-label', 'Tampilkan password'); }
 }
 
 function closeModal(id, instant = false) {
   const el = document.getElementById(id);
   if (!el) return;
+  if (id === 'modalLoginForm') { document.activeElement?.blur(); resetKolomLogin(); }
   if (instant) {
     el.classList.remove('is-open', 'is-closing');
     return;
@@ -4743,15 +4717,10 @@ async function playStackSlideToDashboard() {
   const loader = document.getElementById('loadingBackdropOverlay');
   const sheet = document.getElementById('modalLoginForm');
 
-  // Mulai keluarkan pop-up dan redupkan overlay bersamaan dengan awal
-  // pergeseran dashboard, bukan menghilangkannya sebelum dashboard bergerak.
-  sheet?.classList.add('is-transition-fading');
-  loader?.classList.remove('is-active');
-  loader?.classList.add('is-fading');
-
-  // Jeda sangat singkat memberi browser kesempatan memulai fade,
-  // lalu dashboard masuk ketika pop-up masih dalam proses bergerak keluar.
-  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  // Lepas kunci latar sebelum dasbor mulai masuk.
+  document.documentElement.classList.remove('bendahara-modal-locked');
+  document.body.style.top = '';
+  window.scrollTo(0, 0);
 
   await geserMasukDasbor(() => {
     state.currentPage = 'dashboard';
@@ -4791,7 +4760,6 @@ async function handleWaliLoginSubmit(e) {
   document.documentElement.style.setProperty('--keyboard-lift', '0px');
   const loadingStartedAt = performance.now();
   const tampil = setTimeout(() => {
-    loginSheet?.classList.add('is-loading-compact');
     loader?.classList.remove('is-fading');
     loader?.classList.add('is-active');
   }, 450);
@@ -6558,14 +6526,14 @@ openModal = (function(asli) { return function(id) {
 
 /* panel login naik mengikuti keyboard */
 function angkatPanel(){
-  const vv=window.visualViewport, m=document.getElementById('modalLoginForm');
-  const akar=document.documentElement;
-  const tinggiAwal=parseFloat(akar.style.getPropertyValue('--tinggi-kunci'))||window.innerHeight;
-  const n=vv&&m&&m.classList.contains('is-open')?Math.max(0,tinggiAwal-vv.height-vv.offsetTop):0;
+  const m=document.getElementById('modalLoginForm'), vv=window.visualViewport, akar=document.documentElement;
+  if(!vv||!m||!(m.classList.contains('is-open')||m.classList.contains('is-closing'))){akar.style.setProperty('--keyboard-lift','0px');return;}
+  const lift=Math.max(0,Math.round(window.innerHeight-(vv.height+vv.offsetTop)));
   const lama=parseFloat(akar.style.getPropertyValue('--keyboard-lift'))||0;
-  if(n===0||Math.abs(n-lama)>12) akar.style.setProperty('--keyboard-lift',Math.round(n)+'px');
+  if(lift===0||Math.abs(lift-lama)>24) akar.style.setProperty('--keyboard-lift',lift+'px');
 }
 if(window.visualViewport){visualViewport.addEventListener('resize',angkatPanel);visualViewport.addEventListener('scroll',angkatPanel);}
+window.addEventListener('resize',angkatPanel);
 closeModal=(function(asli){return function(id,instant=false){
   if(id==='modalLoginForm'){document.activeElement?.blur();document.documentElement.style.setProperty('--keyboard-lift','0px');}
   asli(id,instant);
@@ -6763,24 +6731,18 @@ setLoginError=(function(asli){return function(pesan){
 
 <style id="login-logout-halus">
 /* latar dikunci selama pop-up login terbuka */
-html.kunci-login,html.kunci-login body{overflow:hidden!important;overscroll-behavior:none!important}
+
 /* Jangan mengunci BODY sebagai fixed: pada Safari iOS perubahan visualViewport
    saat sheet/keyboard muncul dapat mengubah skala dan posisi seluruh halaman.
    Cukup kunci scroll dan ukuran appShell; backdrop login tetap di luar shell. */
-html.kunci-login body{position:relative!important;top:auto!important;left:auto!important;right:auto!important;height:100%!important;min-height:100%!important}
-html.kunci-login #appShell{
-  position:fixed!important;top:0!important;bottom:auto!important;left:50%!important;right:auto!important;
-  width:min(100vw,460px)!important;max-width:460px!important;
-  height:var(--tinggi-shell)!important;min-height:var(--tinggi-shell)!important;max-height:var(--tinggi-shell)!important;
-  margin:0!important;transform:translate3d(-50%,0,0)!important;flex:none!important;
-  animation:none!important;transition:none!important;zoom:1!important;
-}
-html.kunci-login #smoothScrollRoot{overflow:hidden!important;touch-action:none}
+
+
+
 
 /* pop-up login: hanya opacity dan transform supaya ringan */
-#modalLoginForm{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;touch-action:none;transition:opacity .45s cubic-bezier(.22,1,.36,1)!important}
-#modalLoginForm .modal-sheet-panel{transition:transform .5s cubic-bezier(.32,.72,0,1)!important}
-#modalLoginForm.is-closing .modal-sheet-panel{transition:transform .42s cubic-bezier(.32,.72,0,1)!important}
+
+
+
 #modalLoginForm input{transition:border-color .25s ease,box-shadow .25s ease}
 
 /* pop-up konfirmasi logout */
@@ -6789,44 +6751,6 @@ html.kunci-login #smoothScrollRoot{overflow:hidden!important;touch-action:none}
 #tiraiKeluar{position:fixed;inset:0;z-index:2147483000;background:#fff;opacity:0}
 </style>
 <script id="login-logout-halus-js">
-(function(){
-  const akar=document.documentElement, m=document.getElementById('modalLoginForm');
-  if(!m) return;
-  let jeda=null;
-  function kunci(){
-    clearTimeout(jeda);
-    if(akar.classList.contains('kunci-login')) return;
-    const shell=document.getElementById('appShell');
-    akar.style.setProperty('--tinggi-kunci',window.innerHeight+'px');
-    akar.style.setProperty('--tinggi-shell',shell.getBoundingClientRect().height+'px');
-    akar.classList.add('kunci-login');
-  }
-  new MutationObserver(()=>{
-    if(m.classList.contains('is-open')) kunci();
-    else{clearTimeout(jeda);jeda=setTimeout(()=>akar.classList.remove('kunci-login'),450);}
-  }).observe(m,{attributes:true,attributeFilter:['class']});
-
-  /* geseran jari tidak diteruskan ke latar */
-  m.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-
-  /* Fokus input dibiarkan native. Ukuran font 16px sudah mencegah auto-zoom iOS;
-     memindahkan input keluar layar sebelum focus justru dapat memicu lompatan viewport. */
-
-  /* panel mengikuti keyboard sekali jalan, tidak memantul saat pindah kolom */
-  const vv=window.visualViewport;
-  if(vv){
-    let t=null;
-    vv.removeEventListener('resize',angkatPanel);
-    vv.removeEventListener('scroll',angkatPanel);
-    const ikuti=()=>{
-      if(akar.classList.contains('kunci-login')) window.scrollTo(0,0);
-      clearTimeout(t);t=setTimeout(angkatPanel,60);
-    };
-    vv.addEventListener('resize',ikuti);
-    vv.addEventListener('scroll',ikuti);
-  }
-})();
-
 /* logout: memudar lembut, tanpa geseran */
 geserKeluarDasbor=function(gambar){
   if(document.getElementById('tiraiKeluar')) return;
@@ -7460,7 +7384,7 @@ async function openInarohDevChat(){
 (function(){
   var root=document.documentElement,viewport=window.visualViewport,lastHeight=-1,frame=0;
   var meta=document.querySelector('meta[name="viewport"]');
-  if(meta)meta.setAttribute('content','width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover');
+  if(meta)meta.setAttribute('content','width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual');
   function syncViewport(){
     frame=0;
     var height=viewport?viewport.height:window.innerHeight;
@@ -7473,7 +7397,7 @@ async function openInarohDevChat(){
     }
     root.style.setProperty('--vv-top',Math.round(top)+'px');
     document.body.classList.toggle('kb-open',!!(viewport&&keyboardInset>120));
-    if(root.classList.contains('kunci-login')&&window.scrollY!==0)window.scrollTo(0,0);
+    if(root.classList.contains('bendahara-modal-locked')&&window.scrollY!==0)window.scrollTo(0,0);
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(syncViewport);}
   if(viewport){viewport.addEventListener('resize',schedule);viewport.addEventListener('scroll',schedule);}
@@ -7487,6 +7411,83 @@ async function openInarohDevChat(){
   function detectChat(){document.body.classList.toggle('chat-open',!!document.querySelector('#inarohDevChat #dcInput'));}
   new MutationObserver(detectChat).observe(document.body,{childList:true,subtree:true});
   detectChat();syncViewport();
+})();
+</script>
+<style id="login-samakan-bittoqoh">
+#modalLoginForm .modal-sheet-panel {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  width: 100%;
+  max-width: 460px;
+  padding: 12px 22px calc(28px + env(safe-area-inset-bottom, 0px));
+  margin-bottom: 0;
+  max-height: 85dvh;
+  transform: translate3d(-50%, calc(100% + var(--keyboard-lift, 0px)), 0);
+  transition: transform 0.45s cubic-bezier(.32, .72, 0, 1);
+  will-change: transform;
+}
+@media (min-width: 768px) {
+  #modalLoginForm .modal-sheet-panel { max-width: 540px; }
+}
+#modalLoginForm.is-open .modal-sheet-panel {
+  transform: translate3d(-50%, calc(-1 * var(--keyboard-lift, 0px)), 0);
+}
+#modalLoginForm.is-closing .modal-sheet-panel {
+  transform: translate3d(-50%, calc(100% + var(--keyboard-lift, 0px)), 0);
+  transition: transform 0.36s var(--smooth-ease);
+}
+
+#modalLoginForm .modal-sheet-panel{overflow:visible!important;max-height:none!important;margin-bottom:0!important;backface-visibility:hidden}
+#modalLoginForm .modal-sheet-panel::after{content:'';position:absolute;left:0;right:0;top:calc(100% - 1px);height:100vh;background:#FFF}
+#modalLoginForm.is-open .modal-sheet-panel{transform:translate3d(-50%,calc(-1 * var(--keyboard-lift,0px)),0)!important}
+#modalLoginForm.is-closing .modal-sheet-panel{transform:translate3d(-50%,calc(100% + var(--keyboard-lift,0px)),0)!important}
+</style>
+<style id="bendahara-login-modal-refinement">
+html.bendahara-modal-locked, html.bendahara-modal-locked body { overflow:hidden!important; overscroll-behavior:none!important; }
+html.bendahara-modal-locked body { position:fixed!important; left:0!important; right:0!important; width:100%!important; }
+#modalLoginForm { touch-action:none!important; overscroll-behavior:none!important; transition:opacity .45s cubic-bezier(.22,1,.36,1)!important; }
+#modalLoginForm .modal-sheet-panel { transition:transform .5s cubic-bezier(.32,.72,0,1)!important; will-change:transform; }
+#modalLoginForm.is-closing .modal-sheet-panel { transition:transform .42s cubic-bezier(.32,.72,0,1)!important; }
+#modalLoginForm .modal-sheet-panel { touch-action:pan-y; }
+</style>
+<script id="bendahara-login-modal-refinement-js">
+(() => {
+  const root = document.documentElement;
+  const modal = document.getElementById('modalLoginForm');
+  if (!modal) return;
+  let savedScrollY = 0;
+  let locked = false;
+  let unlockTimer = null;
+  function lockBackground() {
+    clearTimeout(unlockTimer);
+    if (locked) return;
+    savedScrollY = window.scrollY || window.pageYOffset || 0;
+    root.classList.add('bendahara-modal-locked');
+    document.body.style.top = '-' + savedScrollY + 'px';
+    locked = true;
+  }
+  function unlockBackground() {
+    clearTimeout(unlockTimer);
+    if (!locked) return;
+    const enteringDashboard = document.body.classList.contains('is-dashboard-mode');
+    root.classList.remove('bendahara-modal-locked');
+    document.body.style.top = '';
+    locked = false;
+    // Jangan pulihkan posisi scroll halaman login saat dashboard mulai tampil.
+    // Pemulihan posisi hanya berlaku ketika popup ditutup tanpa berpindah halaman.
+    if (!enteringDashboard) window.scrollTo({ top: savedScrollY, left: 0, behavior: 'instant' });
+    root.style.setProperty('--keyboard-lift', '0px');
+  }
+  const observer = new MutationObserver(() => {
+    if (modal.classList.contains('is-open')) lockBackground();
+    else unlockTimer = setTimeout(unlockBackground, 460);
+  });
+  observer.observe(modal, { attributes:true, attributeFilter:['class'] });
+  modal.addEventListener('touchmove', event => {
+    if (event.target === modal) event.preventDefault();
+  }, { passive:false });
+  if (modal.classList.contains('is-open')) lockBackground();
 })();
 </script>
 </body>
