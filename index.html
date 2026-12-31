@@ -6741,11 +6741,8 @@ setLoginError=(function(asli){return function(pesan){
 <style id="login-logout-halus">
 /* latar dikunci selama pop-up login terbuka */
 html.kunci-login,html.kunci-login body{overflow:hidden!important;overscroll-behavior:none!important}
-/* Jangan mengunci BODY sebagai fixed: pada Safari iOS perubahan visualViewport
-   saat sheet/keyboard muncul dapat mengubah skala dan posisi seluruh halaman.
-   Cukup kunci scroll dan ukuran appShell; backdrop login tetap di luar shell. */
-html.kunci-login body{position:relative!important;top:auto!important;left:auto!important;right:auto!important;height:auto!important;min-height:0!important}
-html.kunci-login #appShell{height:var(--tinggi-shell)!important;min-height:var(--tinggi-shell)!important;max-height:var(--tinggi-shell)!important;flex:none!important}
+html.kunci-login body{position:fixed!important;top:0;left:0;right:0;height:var(--tinggi-kunci)!important}
+html.kunci-login #appShell{height:var(--tinggi-shell)!important;min-height:var(--tinggi-shell)!important;max-height:var(--tinggi-shell)!important}
 html.kunci-login #smoothScrollRoot{overflow:hidden!important;touch-action:none}
 
 /* pop-up login: hanya opacity dan transform supaya ringan */
@@ -7204,32 +7201,9 @@ body[data-hal="saldo"] #androidBottomNav::after {
 </style>
 
 <style id="inaroh-devchat-ui">
-#inarohDevChat{position:relative;display:flex;flex:1 1 auto;width:100%;height:100%;min-height:0;max-height:100%;overflow:hidden;flex-direction:column;background:#F7FAF8;color:#17211D;font-family:'Plus Jakarta Sans',system-ui,sans-serif;contain:layout size;box-sizing:border-box}
-/* DevChat owns the visible viewport bounds while active. This scoped rule
-   deliberately overrides the global safe-area positioning rule above. */
-#dashModuleSlideLayer:has(#inarohDevChat){
-  position:fixed!important;
-  top:var(--dc-vv-top,var(--wls-safe-top))!important;
-  bottom:auto!important;
-  height:var(--dc-vv-height,calc(100dvh - var(--wls-safe-top) - var(--wls-safe-bottom)))!important;
-  max-height:var(--dc-vv-height,calc(100dvh - var(--wls-safe-top) - var(--wls-safe-bottom)))!important;
-  box-sizing:border-box;
-  overflow:hidden!important;
-  overscroll-behavior:none!important;
-  touch-action:none!important;
-  transition:transform var(--page-trans-dur) var(--slider-ease)
-}
-#dashModuleSlideLayer:has(#inarohDevChat) .slide-content-body{
-  display:flex;
-  flex:1 1 0;
-  min-height:0;
-  height:100%;
-  width:100%;
-  overflow:hidden!important;
-  overscroll-behavior:none!important;
-  touch-action:none!important;
-  padding:0!important
-}
+#inarohDevChat{position:relative;display:flex;flex:1 1 auto;width:100%;height:var(--dc-available-height,100%);min-height:0;max-height:var(--dc-available-height,100%);overflow:hidden;flex-direction:column;background:#F7FAF8;color:#17211D;font-family:'Plus Jakarta Sans',system-ui,sans-serif;contain:layout size}
+#dashModuleSlideLayer:has(#inarohDevChat){position:fixed;top:0;bottom:auto;height:var(--dc-vv-height,100dvh);max-height:var(--dc-vv-height,100dvh);overflow:hidden!important;overscroll-behavior:none!important;touch-action:none!important;transition:transform var(--page-trans-dur) var(--slider-ease)}
+#dashModuleSlideLayer:has(#inarohDevChat) .slide-content-body{display:flex;flex:1 1 0;min-height:0;height:100%;overflow:hidden!important;overscroll-behavior:none!important;touch-action:none!important;padding:0!important}
 #inarohDevChat,#inarohDevChat *{ -webkit-tap-highlight-color:transparent}
 #inarohDevChat .dc-head,#inarohDevChat .dc-compose{touch-action:none!important}
 #inarohDevChat .dc-messages,#inarohDevChat #dcHistoryList{touch-action:pan-y!important;overscroll-behavior:contain!important}
@@ -7241,7 +7215,7 @@ html.dc-chat-lock,body.dc-chat-lock{overflow:hidden!important;overscroll-behavio
 #inarohDevChat .dc-dot{width:6px;height:6px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 0 rgba(34,197,94,.45);animation:dcPulse 1.8s infinite}
 @keyframes dcPulse{70%{box-shadow:0 0 0 6px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
 #inarohDevChat .dc-iconbtn{width:36px;height:36px;border:0;border-radius:11px;background:#F4F8F5;color:#33483B;display:flex;align-items:center;justify-content:center;transition:background-color .12s ease,transform .12s ease}
-#inarohDevChat .dc-messages{flex:1 1 0%;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 13px 20px;display:flex;flex-direction:column;gap:12px}
+#inarohDevChat .dc-messages{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 13px 20px;display:flex;flex-direction:column;gap:12px}
 #inarohDevChat .dc-bubble{max-width:88%;padding:11px 13px;border-radius:15px;font-size:12.5px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 2px 8px rgba(15,23,42,.04)}
 #inarohDevChat .dc-bubble.assistant{align-self:flex-start;background:#fff;border:1px solid #E8EFEA;border-bottom-left-radius:5px}
 #inarohDevChat .dc-bubble.user{align-self:flex-end;background:#E3F4E9;color:#16452C;border-bottom-right-radius:5px}
@@ -7339,54 +7313,45 @@ function inarohChatBindKeyboard(){
   const layer=document.getElementById('dashModuleSlideLayer');
   const vv=window.visualViewport;
   if(!root||!layer)return;
-
-  const previous={
-    top:layer.style.getPropertyValue('--dc-vv-top'),
-    height:layer.style.getPropertyValue('--dc-vv-height')
-  };
+  const previous={top:layer.style.top,height:layer.style.height,maxHeight:layer.style.maxHeight};
   let raf=0;
-
   const update=()=>{
     cancelAnimationFrame(raf);
     raf=requestAnimationFrame(()=>{
-      if(!document.getElementById('inarohDevChat'))return;
-      // Use one viewport measurement for the entire panel. The visible viewport
-      // can move as well as shrink on iOS, so both offsetTop and height matter.
-      const top=vv?vv.offsetTop:0;
+      // iOS Safari resizes the visual viewport when its keyboard appears.
+      // Resize the fixed slide itself to that viewport instead of translating
+      // the composer or fixing the document body (which can hide the headers).
+      // Keep the slide aligned to the top of the visual viewport.
+      // The 16px input font prevents iOS focus auto-zoom; don't add offsetTop
+      // a second time because Safari may already pan the visual viewport.
       const height=vv?vv.height:window.innerHeight;
-      layer.style.setProperty('--dc-vv-top',Math.max(0,Math.round(top))+'px');
-      layer.style.setProperty('--dc-vv-height',Math.max(1,Math.round(height))+'px');
+      layer.style.setProperty('--dc-vv-height',Math.round(height)+'px');
+      layer.style.top='0px';
+      layer.style.height=Math.round(height)+'px';
+      layer.style.maxHeight=Math.round(height)+'px';
     });
   };
-
-  const onGesture=e=>{
-    if(document.getElementById('inarohDevChat'))e.preventDefault();
-  };
-
+  const onGesture=e=>{if(document.getElementById('inarohDevChat'))e.preventDefault();};
   document.addEventListener('gesturestart',onGesture,{passive:false});
   document.addEventListener('gesturechange',onGesture,{passive:false});
   document.addEventListener('gestureend',onGesture,{passive:false});
   vv?.addEventListener('resize',update);
   vv?.addEventListener('scroll',update);
   window.addEventListener('resize',update);
-  window.addEventListener('orientationchange',update);
-
   inarohChatViewportCleanup=()=>{
     cancelAnimationFrame(raf);
     vv?.removeEventListener('resize',update);
     vv?.removeEventListener('scroll',update);
     window.removeEventListener('resize',update);
-    window.removeEventListener('orientationchange',update);
     document.removeEventListener('gesturestart',onGesture);
     document.removeEventListener('gesturechange',onGesture);
     document.removeEventListener('gestureend',onGesture);
-    if(previous.top)layer.style.setProperty('--dc-vv-top',previous.top);
-    else layer.style.removeProperty('--dc-vv-top');
-    if(previous.height)layer.style.setProperty('--dc-vv-height',previous.height);
-    else layer.style.removeProperty('--dc-vv-height');
-    inarohChatViewportCleanup=null;
+    layer.style.top=previous.top;
+    layer.style.height=previous.height;
+    layer.style.maxHeight=previous.maxHeight;
+    layer.style.removeProperty('--dc-vv-top');
+    layer.style.removeProperty('--dc-vv-height');
   };
-
   update();
 }
 function inarohChatShowEndPrompt(){document.getElementById('dcEndModal')?.classList.add('open');}
