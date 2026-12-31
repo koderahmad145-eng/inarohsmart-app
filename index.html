@@ -3464,7 +3464,7 @@ function openDashboardSlideModule(moduleKey) {
     if (!layer) return;
     bindSwipeDismissToElement(layer, () => closeDashboardSlideModule());
     layer.innerHTML = `
-      <div class="sticky top-0 z-20 bg-white px-[clamp(14px,4vw,20px)] h-[58px] grid grid-cols-[1fr_auto_1fr] items-center shrink-0">
+      <div class="sticky top-0 z-20 bg-white border-b border-slate-100 px-[clamp(14px,4vw,20px)] h-[58px] grid grid-cols-[1fr_auto_1fr] items-center shrink-0">
         <button type="button" onclick="closeDashboardSlideModule()" aria-label="Kembali ke Dashboard"
           class="touch-press p-1.5 text-slate-800 flex items-center justify-center shrink-0 justify-self-start">
           <i data-lucide="arrow-left" class="w-5 h-5"></i>
@@ -3474,19 +3474,17 @@ function openDashboardSlideModule(moduleKey) {
         <div aria-hidden="true"></div>
       </div>
       <div class="slide-content-body bg-white flex flex-col min-h-0">
-        <main class="flex-1 min-h-0 bg-white px-6 flex flex-col items-center justify-center text-center">
+        <main class="flex-1 min-h-0 bg-white px-6 pt-9 pb-8 flex flex-col items-center justify-center text-center">
           <img src="https://wykfwddsmgcmmikdrhge.supabase.co/storage/v1/object/sign/aset-aplikasi/tanpabg.png?token=eyJraWQiOiI5ZWMzOWIwNS0wOTY0LTQ3ZDAtOTFjZi02YzUwZTRkZjQ3ODAiLCJhbGciOiJFUzI1NiJ9.eyJ1cmwiOiJhc2V0LWFwbGlrYXNpL3RhbnBhYmcucG5nIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc5ODY4MjAwMiwiZXhwIjozMTcxNTg2ODIwMDJ9.DQRH88sy7xFPbug9lvFN4tM2nJQyGBCwhDe2K5Un6mAeAqLJKRwmiiPWz5NQ0zFjVA9AJCEFfEy_yJYLvBZgUw"
-            alt="Logo INAROH AI" class="w-[min(62vw,250px)] max-h-[260px] object-contain mb-5"
+            alt="Logo INAROH AI" class="w-[min(56vw,220px)] max-h-[230px] object-contain mb-6"
             style="filter:drop-shadow(0 12px 20px rgba(6,78,59,.16))" />
           <h3 class="text-[22px] font-medium text-slate-900 tracking-tight leading-snug">AI Inaroh Smart Intelligent</h3>
           <p class="text-[13px] font-normal text-slate-500 mt-2 leading-relaxed">Siap Melayani Sahabat Inaroh Smart</p>
-        </main>
-        <div class="shrink-0 bg-white px-6 pt-3 pb-[calc(24px+env(safe-area-inset-bottom,0px))]">
           <button type="button" onclick="startInarohAI()"
-            class="touch-press w-full min-h-[52px] rounded-[15px] text-white text-[15px] font-bold tracking-[.08em] bg-gradient-to-b from-[#20C875] via-[#079B58] to-[#047A43] border border-[#087B48] shadow-[0_5px_0_#045B35,0_9px_16px_rgba(0,105,59,.22)] active:translate-y-[3px] active:shadow-[0_2px_0_#045B35,0_4px_9px_rgba(0,105,59,.18)] transition-all duration-150">
+            class="touch-press mt-6 w-[132px] min-h-[42px] rounded-[24px] text-white text-[13px] font-bold tracking-[.08em] bg-gradient-to-b from-[#20C875] via-[#079B58] to-[#047A43] border border-[#087B48] shadow-[0_4px_0_#045B35,0_7px_12px_rgba(0,105,59,.20)] active:translate-y-[2px] active:shadow-[0_2px_0_#045B35,0_3px_7px_rgba(0,105,59,.16)] transition-all duration-150">
             MULAI
           </button>
-        </div>
+        </main>
       </div>
     `;
     layer.classList.add('is-visible');
