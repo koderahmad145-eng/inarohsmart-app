@@ -7219,6 +7219,13 @@ html.dc-chat-lock,body.dc-chat-lock{overflow:hidden!important;overscroll-behavio
 #inarohDevChat .dc-bubble{max-width:88%;padding:11px 13px;border-radius:15px;font-size:12.5px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 2px 8px rgba(15,23,42,.04)}
 #inarohDevChat .dc-bubble.assistant{align-self:flex-start;background:#fff;border:1px solid #E8EFEA;border-bottom-left-radius:5px}
 #inarohDevChat .dc-bubble.user{align-self:flex-end;background:#E3F4E9;color:#16452C;border-bottom-right-radius:5px}
+#inarohDevChat .dc-message-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+#inarohDevChat .dc-message-action{border:0;background:rgba(255,255,255,.72);color:#496456;border-radius:8px;padding:5px 8px;font:600 10px 'Plus Jakarta Sans',system-ui,sans-serif}
+#inarohDevChat .dc-bubble.assistant .dc-message-action{background:#F2F7F3}
+#inarohDevChat .dc-message-action.danger{color:#B42318}
+#inarohDevChat .dc-history-row{display:flex;align-items:stretch;border-bottom:1px solid #F0F3F1}
+#inarohDevChat .dc-history-row .dc-history-item{flex:1;min-width:0;border:0}
+#inarohDevChat .dc-history-delete{width:42px;flex:0 0 42px;border:0;background:#fff;color:#B42318;display:flex;align-items:center;justify-content:center}
 #inarohDevChat .dc-compose{position:relative;z-index:3;display:flex;align-items:flex-end;gap:8px;flex:0 0 auto;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #E8EFEA;transform:none;transition:none;will-change:auto}
 #inarohDevChat .dc-input{box-sizing:border-box;display:block;flex:1;min-height:42px;height:42px;max-height:110px;overflow-y:hidden;resize:none;border:1px solid #E1EAE3;border-radius:13px;padding:11px 12px;font:400 12px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;outline:none;background:#FAFCFA}
 #inarohDevChat .dc-input:focus{border-color:#63B887;box-shadow:0 0 0 3px rgba(0,155,85,.08)}
@@ -7259,8 +7266,56 @@ async function inarohAssistantRequest(payload) {
 function inarohChatEscape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function inarohChatRenderMessages(){
   const box=document.getElementById('dcMessages'); if(!box)return;
-  box.innerHTML=inarohChatMessages.map(m=>`<div class="dc-bubble ${m.role==='user'?'user':'assistant'}">${inarohChatEscape(m.content)}</div>`).join('');
+  box.innerHTML=inarohChatMessages.map(m=>{
+    const actions=m.id?`<div class="dc-message-actions">
+      <button type="button" class="dc-message-action" data-chat-action="copy" data-message-id="${inarohChatEscape(m.id)}">Salin</button>
+      ${m.role==='user'?'<button type="button" class="dc-message-action" data-chat-action="edit" data-message-id="'+inarohChatEscape(m.id)+'">Edit</button>':''}
+      <button type="button" class="dc-message-action danger" data-chat-action="delete" data-message-id="${inarohChatEscape(m.id)}">Hapus</button>
+    </div>`: '';
+    return `<div class="dc-bubble ${m.role==='user'?'user':'assistant'}"><div>${inarohChatEscape(m.content)}</div>${actions}</div>`;
+  }).join('');
   box.scrollTop=box.scrollHeight;
+}
+async function inarohChatMessageAction(action,messageId){
+  const message=inarohChatMessages.find(m=>String(m.id)===String(messageId));
+  if(!message)return;
+  if(action==='copy'){
+    try{await navigator.clipboard.writeText(String(message.content||''));}
+    catch(error){
+      const helper=document.createElement('textarea');helper.value=String(message.content||'');helper.style.position='fixed';helper.style.opacity='0';document.body.appendChild(helper);helper.select();
+      try{document.execCommand('copy');}finally{helper.remove();}
+    }
+    return;
+  }
+  if(action==='edit'){
+    if(message.role!=='user')return;
+    const next=prompt('Edit pesan Anda:',String(message.content||''));
+    if(next===null)return;
+    const content=next.trim();if(!content){alert('Pesan tidak boleh kosong.');return;}
+    try{
+      const data=await inarohAssistantRequest({action:'edit_message',conversation_id:inarohChatConversationId,message_id:messageId,message:content});
+      const index=inarohChatMessages.findIndex(m=>String(m.id)===String(messageId));
+      if(index>=0)inarohChatMessages[index]=data.message;
+      inarohChatRenderMessages();
+    }catch(error){alert(error.message);}
+    return;
+  }
+  if(action==='delete'){
+    if(!confirm('Hapus pesan ini dari percakapan?'))return;
+    try{
+      await inarohAssistantRequest({action:'delete_message',conversation_id:inarohChatConversationId,message_id:messageId});
+      inarohChatMessages=inarohChatMessages.filter(m=>String(m.id)!==String(messageId));
+      inarohChatRenderMessages();
+    }catch(error){alert(error.message);}
+  }
+}
+async function inarohChatDeleteConversation(id){
+  if(!confirm('Hapus percakapan ini beserta seluruh pesannya dari riwayat?'))return;
+  try{
+    await inarohAssistantRequest({action:'delete_conversation',conversation_id:id});
+    if(String(inarohChatConversationId)===String(id)){inarohChatConversationId='';inarohChatMessages=[];inarohChatRenderMessages();}
+    await inarohChatLoadHistory();
+  }catch(error){alert(error.message);}
 }
 function inarohChatResizeInput(){
   const input=document.getElementById('dcInput');
@@ -7290,8 +7345,10 @@ async function inarohChatLoadHistory(){
   try{
     const data=await inarohAssistantRequest({action:'list_conversations'});
     if(!data.conversations?.length){list.innerHTML='<p class="px-4 py-5 text-xs text-slate-400">Belum ada riwayat percakapan.</p>';return;}
-    list.innerHTML=data.conversations.map(c=>`<button class="dc-history-item" type="button" data-conversation-id="${inarohChatEscape(c.id)}"><div class="text-[12px] font-semibold text-slate-800 truncate">${inarohChatEscape(c.title||'Percakapan baru')}</div><div class="text-[10px] text-slate-400 mt-1">${new Date(c.updated_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</div></button>`).join('');
+    list.innerHTML=data.conversations.map(c=>`<div class="dc-history-row"><button class="dc-history-item" type="button" data-conversation-id="${inarohChatEscape(c.id)}"><div class="text-[12px] font-semibold text-slate-800 truncate">${inarohChatEscape(c.title||'Percakapan baru')}</div><div class="text-[10px] text-slate-400 mt-1">${new Date(c.updated_at).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</div></button><button class="dc-history-delete" type="button" data-delete-conversation="${inarohChatEscape(c.id)}" aria-label="Hapus percakapan"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`).join('');
     list.querySelectorAll('[data-conversation-id]').forEach(btn=>btn.addEventListener('click',()=>inarohChatOpenConversation(btn.dataset.conversationId)));
+    list.querySelectorAll('[data-delete-conversation]').forEach(btn=>btn.addEventListener('click',()=>inarohChatDeleteConversation(btn.dataset.deleteConversation)));
+    refreshIcons();
   }catch(error){list.innerHTML=`<p class="px-4 py-5 text-xs text-rose-500">${inarohChatEscape(error.message)}</p>`;}
 }
 async function inarohChatOpenConversation(id){
@@ -7309,7 +7366,9 @@ async function inarohChatSend(){
   const typing=document.createElement('div');typing.className='dc-bubble assistant';typing.id='dcTyping';typing.innerHTML='<span class="dc-typing"><i></i><i></i><i></i></span>';box?.appendChild(typing);if(box)box.scrollTop=box.scrollHeight;
   try{
     const data=await inarohAssistantRequest({action:'send_message',conversation_id:inarohChatConversationId,message});
-    inarohChatMessages.push({role:'assistant',content:data.reply}); inarohChatRenderMessages();
+    const lastUser=inarohChatMessages[inarohChatMessages.length-1];
+    if(lastUser&&lastUser.role==='user'&&!lastUser.id)lastUser.id=data.user_message_id;
+    inarohChatMessages.push({id:data.assistant_message_id,role:'assistant',content:data.reply}); inarohChatRenderMessages();
   }catch(error){inarohChatMessages.push({role:'assistant',content:'Maaf, pesan belum dapat diproses. '+error.message});inarohChatRenderMessages();}
   finally{inarohChatSetBusy(false);input?.focus();}
 }
@@ -7418,6 +7477,10 @@ async function openInarohDevChat(){
   document.getElementById('dcEndBtn')?.addEventListener('click',inarohChatShowEndPrompt);
   document.getElementById('dcNewChat')?.addEventListener('click',inarohChatStartNew);
   document.getElementById('dcCancel')?.addEventListener('click',inarohChatHideEndPrompt);
+  document.getElementById('dcMessages')?.addEventListener('click',e=>{
+    const button=e.target.closest('[data-chat-action]');
+    if(button)inarohChatMessageAction(button.dataset.chatAction,button.dataset.messageId);
+  });
   document.getElementById('dcForm')?.addEventListener('submit',e=>{e.preventDefault();inarohChatSend();});
   document.getElementById('dcInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();inarohChatSend();}});
   inarohChatResizeInput();
