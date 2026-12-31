@@ -7107,5 +7107,24 @@ body.is-dashboard-mode #androidBottomNav.app-bottom-nav .nav-slider-track {
   background: #fff !important;
 }
 </style>
+
+<style id="inaroh-tagihan-mutasi-bg-app-source-fix">
+/* Sumber pita abu-abu: --bg-app pada workspace TAGIHAN/MUTASI. */
+body.is-dashboard-mode:has(#moduleContainer .inaroh-fullpage-module) {
+  --bg-app: #ffffff !important;
+  background-color: #ffffff !important;
+}
+body.is-dashboard-mode:has(#moduleContainer .inaroh-fullpage-module) #appShell,
+body.is-dashboard-mode:has(#moduleContainer .inaroh-fullpage-module) #smoothScrollRoot,
+body.is-dashboard-mode:has(#moduleContainer .inaroh-fullpage-module) #moduleContainer,
+body.is-dashboard-mode:has(#moduleContainer .inaroh-fullpage-module) #moduleContainer > section,
+body.is-dashboard-mode:has(#moduleContainer .inaroh-fullpage-module) .inaroh-fullpage-module,
+body.is-dashboard-mode:has(#moduleContainer .inaroh-fullpage-module) .inaroh-fullpage-header,
+body.is-dashboard-mode:has(#moduleContainer .inaroh-fullpage-module) .inaroh-fullpage-content,
+body.is-dashboard-mode:has(#moduleContainer .inaroh-fullpage-module) .inaroh-kasir-reference-skeleton {
+  background-color: #ffffff !important;
+  background-image: none !important;
+}
+</style>
 </body>
 </html>
