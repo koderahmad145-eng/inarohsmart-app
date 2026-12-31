@@ -3484,19 +3484,13 @@ function openDashboardSlideModule(moduleKey) {
   renderDashboardSlideModuleContent(moduleKey, tempBody);
 
   layer.innerHTML = `
-    <div class="sticky top-0 z-20 bg-white px-[clamp(14px,4vw,20px)] h-[58px] flex items-center justify-between gap-2 border-b border-slate-100 shrink-0">
+    <div class="sticky top-0 z-20 bg-white px-[clamp(14px,4vw,20px)] h-[58px] grid grid-cols-[1fr_auto_1fr] items-center border-b border-slate-100 shrink-0">
       <button type="button" onclick="closeDashboardSlideModule()" aria-label="Kembali ke Dashboard"
-        class="touch-press p-1.5 text-slate-800 flex items-center justify-center shrink-0">
+        class="touch-press p-1.5 text-slate-800 flex items-center justify-center shrink-0 justify-self-start">
         <i data-lucide="arrow-left" class="w-5 h-5"></i>
       </button>
-      <div class="flex items-center gap-2 min-w-0 flex-1 justify-center pr-7">
-        <div class="w-7 h-7 flex items-center justify-center shrink-0 overflow-hidden">
-          <div class="scale-[0.45] origin-center flex items-center justify-center">
-            ${getMenuSvgIcon(meta.iconKey)}
-          </div>
-        </div>
-        <h2 class="text-[15px] font-bold text-brand uppercase tracking-wide truncate leading-tight" style="font-family:Plus Jakarta Sans,system-ui,sans-serif;color:#00894C;font-size:15px;font-weight:700;letter-spacing:0.025em;text-transform:uppercase">${escapeHtml(meta.title)}</h2>
-      </div>
+      <h2 class="text-[15px] font-bold text-brand uppercase tracking-wide text-center truncate leading-tight" style="font-family:Plus Jakarta Sans,system-ui,sans-serif;color:#00894C;font-size:15px;font-weight:700;letter-spacing:0.025em;text-transform:uppercase">${escapeHtml(meta.title)}</h2>
+      <div aria-hidden="true"></div>
     </div>
     <div id="dashSlideContentBody" class="slide-content-body">
       ${tempBody.innerHTML}
