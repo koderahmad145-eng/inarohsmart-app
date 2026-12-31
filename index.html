@@ -3207,9 +3207,6 @@ async function loadSantriSubData(santri, dataPayload = null) {
     totalTopUp: Number(dompetData?.totalTopUp ?? 0), totalKeluar: Number(dompetData?.totalKeluar ?? 0),
     updated_at: dompetData?.updated_at ?? null, mutasi: mutasiData
   });
-  try {
-    if (nisStr) localStorage.setItem(`alin_wali_dompet_v1_${nisStr.toLowerCase()}`, JSON.stringify({ nis: nisStr, nama: santri.nama || '-', saldo: Number(dompetData?.saldo || 0) }));
-  } catch (_) {}
 }
 
 function refreshIcons() {
@@ -3923,7 +3920,17 @@ function saveIntipSnapshotToStorage(payload = {}) {
       updated_at: payload.updated_at ?? prev.updated_at ?? null,
       mutasi: Array.isArray(payload.mutasi) ? payload.mutasi.slice(0, 30) : (Array.isArray(prev.mutasi) ? prev.mutasi : [])
     };
-    localStorage.setItem(INTIP_SNAPSHOT_KEY, JSON.stringify(next));
+    // Data santri hanya disimpan di HP bila wali menyalakan Intip Saldo.
+    localStorage.setItem(INTIP_SNAPSHOT_KEY, JSON.stringify(next.enabled ? next : { enabled: false }));
+  } catch (e) {}
+}
+
+/* Bersihkan data santri versi lama yang masih tertinggal di HP. */
+function bersihkanDataSantriDiHp() {
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith('alin_wali_dompet_v1_')).forEach(k => localStorage.removeItem(k));
+    const snap = loadIntipSnapshotFromStorage();
+    if (snap && !snap.enabled) localStorage.setItem(INTIP_SNAPSHOT_KEY, JSON.stringify({ enabled: false }));
   } catch (e) {}
 }
 
@@ -4818,6 +4825,7 @@ async function handleWaliLoginSubmit(e) {
 
 async function logoutWali() {
   const tokenToRevoke = waliSessionToken;
+  bersihkanDataSantriDiHp();
   if (tokenToRevoke) {
     Promise.resolve(callWaliFunction(WALI_AUTH_URL, { action: 'logout', token: tokenToRevoke }))
       .catch(() => console.warn('Logout server-side tidak terkonfirmasi.'));
@@ -6638,6 +6646,7 @@ document.addEventListener('DOMContentLoaded', () => {
     passToggle.textContent = input.type === 'password' ? 'Lihat' : 'Sembunyi';
   });
 
+  bersihkanDataSantriDiHp();
   const snapInit = loadIntipSnapshotFromStorage();
   const initialNis = getSavedGlobalLogin()?.nis || snapInit?.nis || '';
   state.sayaPrefs.intipSaldoAktif = typeof snapInit?.enabled === 'boolean'
