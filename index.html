@@ -6759,7 +6759,7 @@ const Kibor=(()=>{
   const vk=navigator.virtualKeyboard&&'overlaysContent' in navigator.virtualKeyboard?navigator.virtualKeyboard:null;
   const vv=window.visualViewport, ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   let pemakai=0;
-  const kunci=el=>'kibor:'+(el.type==='password'?'sandi':el.inputMode||el.type||'teks')+(innerWidth>innerHeight?':l':'');
+  const kunci=el=>'kibor2:'+(el.type==='password'?'sandi':el.inputMode||el.type||'teks')+(innerWidth>innerHeight?':l':'');
   const ingat=(el,n)=>{try{localStorage.setItem(kunci(el),n);}catch(e){}};
   const ingatan=el=>{try{return Number(localStorage.getItem(kunci(el)))||0;}catch(e){return 0;}};
 
@@ -6779,35 +6779,50 @@ const Kibor=(()=>{
 
   /* terap(kb,geser): kb = tinggi yang tertutup dari bawah, geser = dorongan halaman oleh browser */
   function pasang({kolom,tinggi,terap}){
-    let tebakan=0,sampai=0,timer=0,awal=innerHeight,kini='0|0';
+    /* HP melaporkan tinggi keyboard bertahap dan kadang naik-turun. Selama keyboard bergerak,
+       panel langsung menuju tinggi yang diingat; laporan baru dipakai setelah angkanya tenang. */
+    let tebakan=0,naik=false,tenang=0,timer=0,awal=innerHeight,kini='0|0',kbKini=0,geserKini=0;
     const aktif=()=>kolom.includes(document.activeElement);
-    const kirim=(kb,geser)=>{const k=kb+'|'+geser;if(k===kini)return;kini=k;terap(kb,geser);};
+    const kirim=(kb,geser)=>{
+      if(kb&&kbKini&&geser===geserKini&&Math.abs(kb-kbKini)<=3)return; // selisih tak terlihat, jangan digerakkan
+      const k=kb+'|'+geser;if(k===kini)return;
+      kini=k;kbKini=kb;geserKini=geser;terap(kb,geser);
+    };
+    const geserLayar=()=>vv?Math.max(0,Math.round(vv.offsetTop)):0;
+    const tinggiKibor=()=>vk?Math.round(vk.boundingRect.height):Math.round(tinggi()-(vv?vv.height:innerHeight));
+    const pastikan=()=>{
+      clearTimeout(tenang);clearTimeout(timer);naik=false;
+      if(!aktif())return;
+      const geser=geserLayar(), penuh=tinggiKibor();
+      if(penuh-(vk?0:geser)<80)return kirim(0,0);
+      ingat(document.activeElement,penuh);kirim(Math.max(0,penuh-geser),geser);
+    };
     const ukur=()=>{
       if(!aktif())return;
-      const el=document.activeElement, geser=vv?Math.max(0,Math.round(vv.offsetTop)):0;
+      const geser=geserLayar();
       if(geser&&(ios||vk))window.scrollTo(0,0);
       // browser yang mengecilkan layar sendiri tidak perlu diangkat lagi
-      if(!vk&&!ios&&awal-innerHeight>80){sampai=0;ingat(el,0);return kirim(0,0);}
-      const penuh=vk?Math.round(vk.boundingRect.height):Math.round(tinggi()-(vv?vv.height:innerHeight));
-      if(penuh-(vk?0:geser)<80){
-        if(tebakan&&Date.now()<sampai)return kirim(Math.max(0,tebakan-geser),geser);
-        return kirim(0,0);
-      }
-      sampai=0;ingat(el,penuh);kirim(Math.max(0,penuh-geser),geser);
+      if(!vk&&!ios&&awal-innerHeight>80){naik=false;clearTimeout(tenang);clearTimeout(timer);ingat(document.activeElement,0);return kirim(0,0);}
+      const penuh=tinggiKibor();
+      if(!naik&&penuh-(vk?0:geser)<80){clearTimeout(tenang);return kirim(0,0);} // keyboard diturunkan
+      if(naik&&tebakan&&geser!==geserKini)kirim(Math.max(0,tebakan-geser),geser);
+      clearTimeout(tenang);
+      if(penuh>=80)tenang=setTimeout(pastikan,naik&&tebakan?(penuh<tebakan-3?380:140):90);
     };
     const mulai=e=>{
-      clearTimeout(timer);awal=kini==='0|0'?innerHeight:awal;
+      clearTimeout(timer);clearTimeout(tenang);
+      if(kini==='0|0'){awal=innerHeight;naik=true;}
       tebakan='ontouchstart' in window?ingatan(e.target):0;
-      if(tebakan){sampai=Date.now()+900;kirim(tebakan,0);}
-      timer=setTimeout(ukur,950);
+      if(tebakan&&kini==='0|0')kirim(tebakan,0);
+      timer=setTimeout(pastikan,950);
     };
-    const selesai=()=>setTimeout(()=>{if(!aktif()){sampai=0;clearTimeout(timer);kirim(0,0);}},0);
+    const selesai=()=>setTimeout(()=>{if(!aktif()){naik=false;clearTimeout(tenang);clearTimeout(timer);kirim(0,0);}},0);
     const ketuk=e=>{if(document.activeElement===e.target&&kini==='0|0')mulai(e);};
     kolom.forEach(el=>{el.addEventListener('focus',mulai);el.addEventListener('blur',selesai);el.addEventListener('click',ketuk);});
     vk?.addEventListener('geometrychange',ukur);vv?.addEventListener('resize',ukur);vv?.addEventListener('scroll',ukur);
     if(vk){pemakai++;vk.overlaysContent=true;}
     return()=>{
-      clearTimeout(timer);
+      clearTimeout(timer);clearTimeout(tenang);
       kolom.forEach(el=>{el.removeEventListener('focus',mulai);el.removeEventListener('blur',selesai);el.removeEventListener('click',ketuk);});
       vk?.removeEventListener('geometrychange',ukur);vv?.removeEventListener('resize',ukur);vv?.removeEventListener('scroll',ukur);
       if(vk&&--pemakai<=0){pemakai=0;vk.overlaysContent=false;}
@@ -7516,6 +7531,7 @@ html.dc-chat-lock,body.dc-chat-lock{overflow:hidden!important;overscroll-behavio
 #dashModuleSlideLayer.dc-kbmode.is-dragging{transition:none}
 #inarohDevChat{flex:1 1 0!important;height:auto!important;max-height:none!important}
 #dashModuleSlideLayer.dc-kb-open .dc-compose{padding-bottom:10px}
+#dashModuleSlideLayer.dc-kbmode :is(.dc-messages,.dc-compose,.dc-bar){will-change:transform}
 #inarohDevChat .dc-compose::after{content:'';position:absolute;left:0;right:0;top:100%;height:70vh;background:#fff;pointer-events:none}
 #dashModuleSlideLayer.dc-kb-open .slide-content-body{padding-bottom:0!important}
 #inarohDevChat .dc-logo{object-fit:cover}
@@ -7840,7 +7856,10 @@ function inarohChatBindKeyboard(){
   /* Naik: kolom dan pesan digeser dengan transform, tata letak baru dipasang di akhir.
      Turun: tata letak dipasang dulu, lalu digeser turun. Header tidak pernah ikut bergerak. */
   const compose=root.querySelector('.dc-compose'), ikut=[document.getElementById('dcReplyBar'),document.getElementById('dcEditBar'),compose];
-  let gerakan=[], kbKini=0;
+  let gerakan=[], kbKini=0, lepasTinggi=0;
+  /* tinggi halaman dikunci selama keyboard terbuka: bilah browser yang muncul-hilang tidak ikut menggoyang */
+  const kunciTinggi=()=>{clearTimeout(lepasTinggi);if(!layer.style.height)layer.style.setProperty('height',layer.offsetHeight+'px','important');};
+  const bukaTinggi=()=>{clearTimeout(lepasTinggi);layer.style.removeProperty('height');};
   const tata=(kb,g)=>{
     kbKini=kb;layer.style.setProperty('--dc-kb',kb+'px');layer.classList.toggle('dc-kb-open',kb>0);
     box.scrollTop=box.scrollHeight-box.clientHeight-g;
@@ -7849,6 +7868,7 @@ function inarohChatBindKeyboard(){
   const geserBox=()=>{const t=getComputedStyle(box).transform;return t&&t!=='none'?new DOMMatrixReadOnly(t).m42:0;};
   const hentikan=()=>{gerakan.forEach(a=>{a.onfinish=null;a.cancel();});gerakan=[];};
   const terap=(kb,geser)=>{
+    if(kb)kunciTinggi();else{clearTimeout(lepasTinggi);lepasTinggi=setTimeout(bukaTinggi,700);}
     const yLihat=compose.getBoundingClientRect().top, sLihat=box.scrollTop-geserBox();
     hentikan();
     layer.style.setProperty('--dc-top',geser+'px');
@@ -7856,11 +7876,12 @@ function inarohChatBindKeyboard(){
     tata(kb,g);
     const yBaru=compose.getBoundingClientRect().top, sBaru=box.scrollTop, naik=yBaru<yLihat-1;
     if(Math.abs(yBaru-yLihat)<2||document.hidden)return;
+    const sAkhir=sLama+Math.round(sBaru-sLama); // piksel bulat: posisi akhir sama persis dengan akhir gerakan
     const main=(el,a,b)=>el.animate([{transform:`translate3d(0,${a}px,0)`},{transform:`translate3d(0,${b}px,0)`}],{duration:naik?420:380,easing:'cubic-bezier(.32,.72,0,1)',fill:'both'});
     if(naik){
       tata(lama,g);box.scrollTop=sLama;
-      gerakan=[...ikut.map(el=>main(el,yLihat-yLama,yBaru-yLama)),main(box,sLama-sLihat,sLama-sBaru)];
-      gerakan[gerakan.length-1].onfinish=()=>{hentikan();tata(kb,jarak());};
+      gerakan=[...ikut.map(el=>main(el,yLihat-yLama,yBaru-yLama)),main(box,sLama-sLihat,sLama-sAkhir)];
+      gerakan[gerakan.length-1].onfinish=()=>{const digulir=box.scrollTop-sLama, j=jarak();hentikan();tata(kb,j);if(Math.abs(digulir)<1)box.scrollTop=sAkhir;};
     }else{
       gerakan=[...ikut.map(el=>main(el,yLihat-yBaru,0)),main(box,sBaru-sLihat,0)];
       gerakan[gerakan.length-1].onfinish=hentikan;
@@ -7934,7 +7955,7 @@ function inarohChatBindKeyboard(){
   document.addEventListener('gesturestart',onGesture,{passive:false});
 
   inarohChatViewportCleanup=()=>{
-    lepasKibor();hentikan();cancel();ro?.disconnect();
+    lepasKibor();hentikan();bukaTinggi();cancel();ro?.disconnect();
     document.removeEventListener('gesturestart',onGesture);
     input.blur();
     layer.querySelectorAll('.dc-over,.dc-toast').forEach(n=>n.remove());
