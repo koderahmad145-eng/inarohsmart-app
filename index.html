@@ -1766,6 +1766,15 @@ body::after{bottom:0;top:auto;height:env(safe-area-inset-bottom,0px)}
 #modalLoginForm.is-loading-compact .login-help-row{display:block!important;max-height:0;opacity:0;margin-top:0!important;padding-top:0!important}
 #modalLoginForm.is-loading-compact .modal-sheet-panel{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
 </style>
+<style id="logo-mengkilap">
+/* kilatan emas yang melewati tulisan logo, sama dengan layar pembuka */
+.kilap-sapu{animation:kilapSapu 4.2s ease-in-out infinite both}
+@keyframes kilapSapu{0%,14%{transform:translateX(0)}62%,100%{transform:translateX(1180px)}}
+.logo-kilap{position:relative;display:inline-flex;height:100%;max-width:100%}
+.logo-kilap>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.logo-kilap>img[style*="opacity: 0"]~svg,.logo-kilap>img[style*="display: none"]~svg{display:none}
+@media (prefers-reduced-motion:reduce){.kilap-sapu{animation:none;visibility:hidden}}
+</style>
 </head>
 <body class="is-login-mode antialiased">
 
@@ -2292,10 +2301,14 @@ async function fetchWaliSantriData(nis) {
 const LOGO_RUMAH_KEDUA_SRC = 'https://wykfwddsmgcmmikdrhge.supabase.co/storage/v1/object/sign/aset-aplikasi/logo-inaroh-smart-ringkas-HD.png?token=eyJraWQiOiI5ZWMzOWIwNS0wOTY0LTQ3ZDAtOTFjZi02YzUwZTRkZjQ3ODAiLCJhbGciOiJFUzI1NiJ9.eyJ1cmwiOiJhc2V0LWFwbGlrYXNpL2xvZ28taW5hcm9oLXNtYXJ0LXJpbmdrYXMtSEQucG5nIiwic2NvcGUiOiJkb3dubG9hZCIsImlhdCI6MTc5ODQwMzY2NiwiZXhwIjozMzMzNDQwMzY2Nn0.Dec44AgBSMkY-BnzArABGgmv-3sU8mM0LT6_JuuQqfh8D2Xt-yzhfQxRq505aARZpb7cXaUYzZcAV0KlT1HG1A';
 const ILUSTRASI_LOGIN_KOTAK_SRC = 'https://wykfwddsmgcmmikdrhge.supabase.co/storage/v1/object/sign/aset-aplikasi/aplikasi-inaroh-smart-jember-transparan.png?token=eyJraWQiOiI5ZWMzOWIwNS0wOTY0LTQ3ZDAtOTFjZi02YzUwZTRkZjQ3ODAiLCJhbGciOiJFUzI1NiJ9.eyJ1cmwiOiJhc2V0LWFwbGlrYXNpL2FwbGlrYXNpLWluYXJvaC1zbWFydC1qZW1iZXItdHJhbnNwYXJhbi5wbmciLCJzY29wZSI6ImRvd25sb2FkIiwiaWF0IjoxNzk4MzkzODI3LCJleHAiOjMzMzM0MzkzODI3fQ.VYpMCNo9KizWNjCIAsrhdzbQdyfgIrA3Bwdpf0yUODpZunyJh-F6t-qVD4Vgw_FzHemaWEjKM3XgCy7hWymsng';
 
+/* bentuk huruf INAROH, dipakai untuk kilatan di atas gambar logo */
+const HURUF_LOGO = '<path d="M283.7 724.6V858H251.2V724.6Z"/><path d="M430.6 858H398.1L343.8 775.7V858H311.3V724.6H343.8L398.1 807.3V724.6H430.6Z"/><path d="M541.2 834.4H491.4L483.4 858H449.4L497.7 724.6H535.3L583.6 858H549.2ZM532.8 809.4 516.3 760.5 500 809.4Z"/><path d="M670.2 858 642.5 807.6H634.7V858H602.2V724.6H656.7Q672.5 724.6 683.6 730.1Q694.7 735.6 700.2 745.2Q705.8 754.8 705.8 766.6Q705.8 779.9 698.2 790.4Q690.7 800.8 676.1 805.2L706.9 858ZM634.7 784.7H654.8Q663.8 784.7 668.2 780.3Q672.7 775.9 672.7 767.9Q672.7 760.3 668.2 756Q663.8 751.6 654.8 751.6H634.7Z"/><path d="M724.6 790.9Q724.6 771.4 733.8 755.8Q743 740.2 758.7 731.5Q774.4 722.7 793.2 722.7Q812 722.7 827.6 731.5Q843.3 740.2 852.3 755.8Q861.4 771.4 861.4 790.9Q861.4 810.5 852.3 826.2Q843.1 841.9 827.6 850.6Q812 859.3 793.2 859.3Q774.4 859.3 758.7 850.6Q743 841.9 733.8 826.2Q724.6 810.5 724.6 790.9ZM828.3 790.9Q828.3 773.3 818.7 762.7Q809.1 752.2 793.2 752.2Q777 752.2 767.4 762.6Q757.8 773.1 757.8 790.9Q757.8 808.6 767.4 819.1Q777 829.7 793.2 829.7Q809.1 829.7 818.7 819Q828.3 808.4 828.3 790.9Z"/><path d="M998.9 724.6V858H966.5V803.1H915.9V858H883.4V724.6H915.9V776.9H966.5V724.6Z"/>';
+let nomorLogo = 0;
 function getRumahKeduaLogoHtml(variant = 'splash') {
   if (LOGO_RUMAH_KEDUA_SRC) {
     if (variant === 'badge') {
-      return `<img src="${escapeHtml(LOGO_RUMAH_KEDUA_SRC)}" alt="Smart Al-Inaroh" class="h-full w-auto max-w-full object-contain bg-transparent select-none" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" /><span class="hidden text-[11px] font-medium text-white px-1">Al-Inaroh</span>`;
+      const n = ++nomorLogo;
+      return `<span class="logo-kilap"><img src="${escapeHtml(LOGO_RUMAH_KEDUA_SRC)}" alt="Smart Al-Inaroh" class="h-full w-auto max-w-full object-contain bg-transparent select-none" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" /><span class="hidden text-[11px] font-medium text-white px-1">Al-Inaroh</span><svg viewBox="0 0 1254 1100" aria-hidden="true"><clipPath id="logo-potong-${n}">${HURUF_LOGO}</clipPath><linearGradient id="logo-kilat-${n}"><stop offset="0" stop-color="#FFD24A" stop-opacity="0"/><stop offset=".35" stop-color="#F0B41E"/><stop offset=".5" stop-color="#FFE588"/><stop offset=".65" stop-color="#F0B41E"/><stop offset="1" stop-color="#FFD24A" stop-opacity="0"/></linearGradient><g clip-path="url(#logo-potong-${n})"><g class="kilap-sapu"><rect x="-60" y="660" width="260" height="240" fill="url(#logo-kilat-${n})" transform="skewX(-18) translate(215 0)"/></g></g></svg></span>`;
     }
     return `<img src="${escapeHtml(LOGO_RUMAH_KEDUA_SRC)}" alt="Smart Al-Inaroh" class="w-full max-h-[150px] object-contain bg-transparent select-none" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" /><div class="hidden text-center text-sm font-medium text-[#145A32]">Smart Al-Inaroh</div>`;
   }
