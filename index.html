@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual" />
 <meta name="theme-color" content="#FFFFFF" />
 <meta name="color-scheme" content="light" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -6870,16 +6870,18 @@ openModal = (function(asli) { return function(id) {
 }; })(openModal);
 
 /* ===== PENGATUR KEYBOARD: satu sumber untuk login dan asisten, iPhone maupun Android =====
-   Android (Chrome): keyboard menimpa halaman, jadi browser tidak menggeser atau mengecilkan layar.
-   iPhone dan browser lain: tinggi keyboard dibaca dari visualViewport.
-   Tinggi terakhir diingat supaya kolom naik bersamaan dengan keyboard, bukan menyusul. */
+   Yang diukur adalah bagian layar yang benar-benar terlihat (visualViewport), bukan angka tinggi
+   keyboard dari browser: di sebagian Android angka itu kurang atau melonjak saat keyboard bergerak.
+   Tinggi terakhir diingat supaya kolom naik bersama keyboard, bukan menyusul. */
 const Kibor=(()=>{
-  const vk=navigator.virtualKeyboard&&'overlaysContent' in navigator.virtualKeyboard?navigator.virtualKeyboard:null;
   const vv=window.visualViewport, ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  let pemakai=0;
-  const kunci=el=>'kibor2:'+(el.type==='password'?'sandi':el.inputMode||el.type||'teks')+(innerWidth>innerHeight?':l':'');
+  try{if(navigator.virtualKeyboard)navigator.virtualKeyboard.overlaysContent=false;}catch(e){}
+  try{Object.keys(localStorage).filter(k=>/^kibor2?:/.test(k)).forEach(k=>localStorage.removeItem(k));}catch(e){} // ingatan lama bisa salah
+  const kunci=el=>'kibor3:'+(el.type==='password'?'sandi':el.inputMode||el.type||'teks')+(screen.width>screen.height?':l':'');
   const ingat=(el,n)=>{try{localStorage.setItem(kunci(el),n);}catch(e){}};
   const ingatan=el=>{try{return Number(localStorage.getItem(kunci(el)))||0;}catch(e){return 0;}};
+  const geserLayar=()=>vv?Math.max(0,Math.round(vv.offsetTop)):0;
+  const tepiTerlihat=()=>vv?vv.offsetTop+vv.height:window.innerHeight; // batas bawah layar yang tampak
 
   /* fokus tanpa membuat iOS mendorong halaman; salinan kolom menutup kedipan */
   function fokus(el){
@@ -6895,58 +6897,71 @@ const Kibor=(()=>{
     setTimeout(()=>{el.style.transform='';bayangan.remove();},60);
   }
 
-  /* terap(kb,geser): kb = tinggi yang tertutup dari bawah, geser = dorongan halaman oleh browser */
-  function pasang({kolom,tinggi,terap}){
-    /* HP melaporkan tinggi keyboard bertahap dan kadang naik-turun. Selama keyboard bergerak,
-       panel langsung menuju tinggi yang diingat; laporan baru dipakai setelah angkanya tenang. */
-    let tebakan=0,naik=false,tenang=0,timer=0,awal=innerHeight,kini='0|0',kbKini=0,geserKini=0;
+  /* dasar() = tepi bawah wadah saat belum diangkat, harusTampak() = bagian yang tidak boleh tertutup,
+     siap()/lepas() = mengunci dan membuka ukuran wadah, terap(kb,geser) = mengangkat setinggi kb. */
+  function pasang({kolom,dasar,harusTampak,siap,lepas,terap}){
+    /* HP melaporkan perubahan bertahap dan kadang naik-turun. Selama keyboard bergerak, panel langsung
+       menuju tinggi yang diingat; laporan baru dipakai setelah angkanya tenang. */
+    let tebakan=0,naik=false,tenang=0,timer=0,mulaiNaik=0,periksa=0,tambah=0,kini='0|0',kbKini=0,geserKini=0;
     const aktif=()=>kolom.includes(document.activeElement);
+    const henti=()=>{clearTimeout(tenang);clearTimeout(timer);clearTimeout(mulaiNaik);clearTimeout(periksa);};
     const kirim=(kb,geser)=>{
-      if(kb&&kbKini&&geser===geserKini&&Math.abs(kb-kbKini)<=3)return; // selisih tak terlihat, jangan digerakkan
+      if(kb&&kbKini&&geser===geserKini&&Math.abs(kb-kbKini)<=3&&kb<=kbKini)return; // selisih tak terlihat, jangan digerakkan
       const k=kb+'|'+geser;if(k===kini)return;
       kini=k;kbKini=kb;geserKini=geser;terap(kb,geser);
     };
-    const geserLayar=()=>vv?Math.max(0,Math.round(vv.offsetTop)):0;
-    const tinggiKibor=()=>vk?Math.round(vk.boundingRect.height):Math.round(tinggi()-(vv?vv.height:innerHeight));
+    const tertutup=()=>Math.ceil(dasar()-tepiTerlihat()-.5);
     const pastikan=()=>{
-      clearTimeout(tenang);clearTimeout(timer);naik=false;
+      henti();naik=false;
       if(!aktif())return;
-      const geser=geserLayar(), penuh=tinggiKibor();
-      if(penuh-(vk?0:geser)<80)return kirim(0,0);
-      ingat(document.activeElement,penuh);kirim(Math.max(0,penuh-geser),geser);
+      const geser=geserLayar(), kb=tertutup();
+      if(kb<80){tambah=0;return kirim(0,0);}
+      ingat(document.activeElement,kb+geser);kirim(kb+tambah,geser);
+      periksa=setTimeout(periksaLagi,700);
+    };
+    /* setelah semua diam: kalau kolom masih tertutup, naikkan sampai tampak seluruhnya */
+    const periksaLagi=()=>{
+      if(!aktif()||!kbKini)return;
+      const geser=geserLayar(), kb=tertutup();
+      if(kb<80){tambah=0;return kirim(0,0);}
+      if(Math.abs(kb+tambah-kbKini)>3||geser!==geserKini)return pastikan();
+      const sisa=Math.ceil(harusTampak()-tepiTerlihat());
+      if(sisa>1&&sisa<160){tambah+=sisa;kirim(kb+tambah,geser);}
     };
     const ukur=()=>{
       if(!aktif())return;
-      const geser=geserLayar();
-      if(geser&&(ios||vk))window.scrollTo(0,0);
-      // browser yang mengecilkan layar sendiri tidak perlu diangkat lagi
-      if(!vk&&!ios&&awal-innerHeight>80){naik=false;clearTimeout(tenang);clearTimeout(timer);ingat(document.activeElement,0);return kirim(0,0);}
-      const penuh=tinggiKibor();
-      if(!naik&&penuh-(vk?0:geser)<80){clearTimeout(tenang);return kirim(0,0);} // keyboard diturunkan
-      if(naik&&tebakan&&geser!==geserKini)kirim(Math.max(0,tebakan-geser),geser);
+      let geser=geserLayar();
+      if(geser){window.scrollTo(0,0);if(!ios)geser=geserLayar();} // browser mendorong halaman: kembalikan
+      const kb=tertutup(), penuh=kb+geser;
+      if(!naik&&kb<80){clearTimeout(tenang);tambah=0;return kirim(0,0);} // keyboard diturunkan
+      if(naik&&tebakan){
+        if(kini==='0|0'){if(penuh<24&&!geser)return;clearTimeout(mulaiNaik);kirim(Math.max(0,tebakan-geser),geser);}
+        else if(geser!==geserKini)kirim(Math.max(0,tebakan-geser),geser);
+      }
       clearTimeout(tenang);
-      if(penuh>=80)tenang=setTimeout(pastikan,naik&&tebakan?(penuh<tebakan-3?380:140):90);
+      if(penuh>=80)tenang=setTimeout(pastikan,naik&&tebakan?(penuh<tebakan-3?900:140):90);
     };
     const mulai=e=>{
-      clearTimeout(timer);clearTimeout(tenang);
-      if(kini==='0|0'){awal=innerHeight;naik=true;}
+      henti();siap?.();
+      if(kini==='0|0')naik=true;
       tebakan='ontouchstart' in window?ingatan(e.target):0;
-      if(tebakan&&kini==='0|0')kirim(tebakan,0);
-      timer=setTimeout(pastikan,950);
+      if(tebakan&&kini==='0|0'){
+        // Android menampilkan keyboard sedikit setelah kolom diketuk; panel berangkat bersamanya
+        if(ios)kirim(tebakan,0);else mulaiNaik=setTimeout(()=>{if(aktif()&&kini==='0|0')kirim(tebakan,geserLayar());},110);
+      }
+      timer=setTimeout(pastikan,1300);
     };
-    const selesai=()=>setTimeout(()=>{if(!aktif()){naik=false;clearTimeout(tenang);clearTimeout(timer);kirim(0,0);}},0);
+    const selesai=()=>setTimeout(()=>{if(!aktif()){naik=false;tambah=0;henti();kirim(0,0);lepas?.();}},0);
     const ketuk=e=>{if(document.activeElement===e.target&&kini==='0|0')mulai(e);};
     kolom.forEach(el=>{el.addEventListener('focus',mulai);el.addEventListener('blur',selesai);el.addEventListener('click',ketuk);});
-    vk?.addEventListener('geometrychange',ukur);vv?.addEventListener('resize',ukur);vv?.addEventListener('scroll',ukur);
-    if(vk){pemakai++;vk.overlaysContent=true;}
+    vv?.addEventListener('resize',ukur);vv?.addEventListener('scroll',ukur);window.addEventListener('resize',ukur);
     return()=>{
-      clearTimeout(timer);clearTimeout(tenang);
+      henti();
       kolom.forEach(el=>{el.removeEventListener('focus',mulai);el.removeEventListener('blur',selesai);el.removeEventListener('click',ketuk);});
-      vk?.removeEventListener('geometrychange',ukur);vv?.removeEventListener('resize',ukur);vv?.removeEventListener('scroll',ukur);
-      if(vk&&--pemakai<=0){pemakai=0;vk.overlaysContent=false;}
+      vv?.removeEventListener('resize',ukur);vv?.removeEventListener('scroll',ukur);window.removeEventListener('resize',ukur);
     };
   }
-  return{pasang,fokus,ios,menimpa:!!vk};
+  return{pasang,fokus,ios};
 })();
 function angkatPanelLogin(n){document.querySelector('#modalLoginForm .modal-sheet-panel')?.style.setProperty('--keyboard-lift',Math.round(n)+'px');}
 closeModal=(function(asli){return function(id,instant=false){
@@ -7151,6 +7166,9 @@ html.kunci-login body{position:fixed!important;top:0;left:0;right:0;height:var(-
 html.kunci-login #appShell{height:var(--tinggi-shell)!important;min-height:var(--tinggi-shell)!important;max-height:var(--tinggi-shell)!important}
 html.kunci-login #smoothScrollRoot{overflow:hidden!important;touch-action:none}
 
+/* lapisan login memakai tinggi yang sama, jadi tidak ikut mengecil di HP yang mengecilkan layar saat keyboard terbuka */
+html.kunci-login body.is-login-mode #modalLoginForm,html.kunci-login #modalLoginForm{height:var(--tinggi-kunci)!important;bottom:auto!important}
+
 /* pop-up login: hanya opacity dan transform supaya ringan */
 #modalLoginForm{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;touch-action:none;transition:opacity .45s cubic-bezier(.22,1,.36,1)!important}
 #modalLoginForm .modal-sheet-panel{transition:transform .5s cubic-bezier(.32,.72,0,1)!important}
@@ -7173,9 +7191,19 @@ body.is-login-mode #modalLoginForm,body.is-login-mode #loadingBackdropOverlay{bo
   const akar=document.documentElement, m=document.getElementById('modalLoginForm');
   if(!m) return;
   let jeda=null;
+  /* gambar dan kartu di latar memakai satuan tinggi layar; ukurannya dibekukan supaya tidak berubah saat keyboard terbuka */
+  const BEKU=[['.login-center-art-frame',['width','height','max-height','min-height','margin-top']],['.login-center-art-frame img',['width','height','max-height']],['.login-bottom-sheet-card',['padding-top','padding-bottom']]];
+  const bekukan=ya=>BEKU.forEach(([s,sifat])=>document.querySelectorAll(s).forEach(el=>{
+    const g=el.matches('img')?el:el.querySelector('img');
+    if(ya&&g&&!(g.complete&&g.naturalWidth))return; // gambar belum dimuat: jangan dibekukan kosong
+    const c=ya&&getComputedStyle(el), isi=sifat.map(k=>c&&c[k.replace(/-(.)/g,(x,h)=>h.toUpperCase())]);
+    sifat.forEach((k,i)=>ya?el.style.setProperty(k,isi[i],'important'):el.style.removeProperty(k));
+  }));
+  function bukaKunci(){akar.classList.remove('kunci-login');bekukan(false);}
   function kunci(){
     clearTimeout(jeda);
-    if(Kibor.menimpa||akar.classList.contains('kunci-login')) return; // layar memang tidak berubah ukuran
+    if(akar.classList.contains('kunci-login')) return;
+    bekukan(true);
     const shell=document.getElementById('appShell');
     akar.style.setProperty('--tinggi-kunci',window.innerHeight+'px');
     akar.style.setProperty('--tinggi-shell',shell.getBoundingClientRect().height+'px');
@@ -7183,7 +7211,7 @@ body.is-login-mode #modalLoginForm,body.is-login-mode #loadingBackdropOverlay{bo
   }
   new MutationObserver(()=>{
     if(m.classList.contains('is-open')) kunci();
-    else{clearTimeout(jeda);jeda=setTimeout(()=>akar.classList.remove('kunci-login'),450);}
+    else{clearTimeout(jeda);jeda=setTimeout(bukaKunci,450);}
   }).observe(m,{attributes:true,attributeFilter:['class']});
 
   /* geseran jari tidak diteruskan ke latar */
@@ -7197,7 +7225,18 @@ body.is-login-mode #modalLoginForm,body.is-login-mode #loadingBackdropOverlay{bo
   }));
   /* mengetuk bagian kosong panel tidak menurunkan keyboard */
   m.addEventListener('mousedown',e=>{if(e.target!==m&&!e.target.closest('input')) e.preventDefault();});
-  Kibor.pasang({kolom,tinggi:()=>window.innerHeight,terap:kb=>{if(m.classList.contains('is-open')) angkatPanelLogin(kb);}});
+  const panel=m.querySelector('.modal-sheet-panel');
+  Kibor.pasang({kolom,dasar:()=>m.getBoundingClientRect().bottom,harusTampak:()=>panel.lastElementChild.getBoundingClientRect().bottom,
+    terap:kb=>{if(m.classList.contains('is-open')) angkatPanelLogin(kb);}});
+  /* HP diputar (lebar berubah): ukuran kunci dihitung ulang. Layar yang hanya memendek karena keyboard diabaikan. */
+  let lebar=window.innerWidth;
+  window.addEventListener('resize',()=>{
+    if(window.innerWidth===lebar) return;
+    lebar=window.innerWidth;
+    if(!akar.classList.contains('kunci-login')) return;
+    document.activeElement?.blur();bukaKunci();
+    setTimeout(()=>{if(m.classList.contains('is-open')) kunci();},420);
+  });
 })();
 
 /* logout: memudar lembut, tanpa geseran */
@@ -8001,7 +8040,8 @@ function inarohChatBindKeyboard(){
       gerakan[gerakan.length-1].onfinish=hentikan;
     }
   };
-  const lepasKibor=Kibor.pasang({kolom:[input],tinggi:()=>layer.offsetHeight,terap});
+  const lepasKibor=Kibor.pasang({kolom:[input],dasar:()=>layer.getBoundingClientRect().bottom,harusTampak:()=>compose.getBoundingClientRect().bottom,
+    siap:kunciTinggi,lepas:()=>{clearTimeout(lepasTinggi);lepasTinggi=setTimeout(bukaTinggi,700);},terap});
   input.addEventListener('input',inarohChatResizeInput);
 
   // iOS: fokus tanpa mendorong halaman ke atas
