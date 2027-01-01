@@ -3307,7 +3307,11 @@ async function loadSantriSubData(santri, dataPayload = null) {
 }
 
 function refreshIcons() {
-  if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+  if (!window.lucide || typeof window.lucide.createIcons !== 'function') return;
+  const perlu = [...document.querySelectorAll('[data-lucide]')].some(el => el.__ikon !== el.getAttribute('data-lucide'));
+  if (!perlu) return;
+  window.lucide.createIcons();
+  document.querySelectorAll('svg[data-lucide]').forEach(el => { el.__ikon = el.getAttribute('data-lucide'); });
 }
 
 function bindDashboardHeaderScroll() {
@@ -3367,7 +3371,7 @@ function closeModal(id, instant = false) {
   }
   el.classList.add('is-closing');
   el.classList.remove('is-open');
-  const closeDuration = id === 'modalLoginForm' ? 360 : 440;
+  const closeDuration = 440;
   setTimeout(() => {
     if (!el.classList.contains('is-open')) el.classList.remove('is-closing');
   }, closeDuration);
@@ -4871,7 +4875,7 @@ async function handleWaliLoginSubmit(e) {
   const loader = document.getElementById('loadingBackdropOverlay');
   const loginSheet = document.getElementById('modalLoginForm');
   document.activeElement?.blur();
-  document.documentElement.style.setProperty('--keyboard-lift', '0px');
+  angkatPanelLogin(0);
   const loadingStartedAt = performance.now();
   const tampil = setTimeout(() => {
     loginSheet?.classList.add('is-loading-compact');
@@ -6747,16 +6751,73 @@ openModal = (function(asli) { return function(id) {
   asli(id);
 }; })(openModal);
 
-/* panel login naik mengikuti keyboard */
-function angkatPanel(){
-  const vv=window.visualViewport, m=document.getElementById('modalLoginForm');
-  const n=vv&&m&&m.classList.contains('is-open')?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
-  const lama=parseFloat(document.documentElement.style.getPropertyValue('--keyboard-lift'))||0;
-  if(n===0||Math.abs(n-lama)>24) document.documentElement.style.setProperty('--keyboard-lift',Math.round(n)+'px');
-}
-if(window.visualViewport){visualViewport.addEventListener('resize',angkatPanel);visualViewport.addEventListener('scroll',angkatPanel);}
+/* ===== PENGATUR KEYBOARD: satu sumber untuk login dan asisten, iPhone maupun Android =====
+   Android (Chrome): keyboard menimpa halaman, jadi browser tidak menggeser atau mengecilkan layar.
+   iPhone dan browser lain: tinggi keyboard dibaca dari visualViewport.
+   Tinggi terakhir diingat supaya kolom naik bersamaan dengan keyboard, bukan menyusul. */
+const Kibor=(()=>{
+  const vk=navigator.virtualKeyboard&&'overlaysContent' in navigator.virtualKeyboard?navigator.virtualKeyboard:null;
+  const vv=window.visualViewport, ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let pemakai=0;
+  const kunci=el=>'kibor:'+(el.type==='password'?'sandi':el.inputMode||el.type||'teks')+(innerWidth>innerHeight?':l':'');
+  const ingat=(el,n)=>{try{localStorage.setItem(kunci(el),n);}catch(e){}};
+  const ingatan=el=>{try{return Number(localStorage.getItem(kunci(el)))||0;}catch(e){return 0;}};
+
+  /* fokus tanpa membuat iOS mendorong halaman; salinan kolom menutup kedipan */
+  function fokus(el){
+    if(!el||document.activeElement===el)return;
+    if(!ios){el.focus({preventScroll:true});return;}
+    const bayangan=el.cloneNode(false);
+    ['id','name','required','autocomplete'].forEach(a=>bayangan.removeAttribute(a));
+    bayangan.value=el.value;bayangan.tabIndex=-1;bayangan.setAttribute('aria-hidden','true');
+    Object.assign(bayangan.style,{position:'absolute',left:el.offsetLeft+'px',top:el.offsetTop+'px',width:el.offsetWidth+'px',height:el.offsetHeight+'px',margin:'0',pointerEvents:'none'});
+    el.after(bayangan);
+    el.style.transform='translateY(-2000px)';
+    el.focus({preventScroll:true});
+    setTimeout(()=>{el.style.transform='';bayangan.remove();},60);
+  }
+
+  /* terap(kb,geser): kb = tinggi yang tertutup dari bawah, geser = dorongan halaman oleh browser */
+  function pasang({kolom,tinggi,terap}){
+    let tebakan=0,sampai=0,timer=0,awal=innerHeight,kini='0|0';
+    const aktif=()=>kolom.includes(document.activeElement);
+    const kirim=(kb,geser)=>{const k=kb+'|'+geser;if(k===kini)return;kini=k;terap(kb,geser);};
+    const ukur=()=>{
+      if(!aktif())return;
+      const el=document.activeElement, geser=vv?Math.max(0,Math.round(vv.offsetTop)):0;
+      if(geser&&(ios||vk))window.scrollTo(0,0);
+      // browser yang mengecilkan layar sendiri tidak perlu diangkat lagi
+      if(!vk&&!ios&&awal-innerHeight>80){sampai=0;ingat(el,0);return kirim(0,0);}
+      const penuh=vk?Math.round(vk.boundingRect.height):Math.round(tinggi()-(vv?vv.height:innerHeight));
+      if(penuh-(vk?0:geser)<80){
+        if(tebakan&&Date.now()<sampai)return kirim(Math.max(0,tebakan-geser),geser);
+        return kirim(0,0);
+      }
+      sampai=0;ingat(el,penuh);kirim(Math.max(0,penuh-geser),geser);
+    };
+    const mulai=e=>{
+      clearTimeout(timer);awal=kini==='0|0'?innerHeight:awal;
+      tebakan='ontouchstart' in window?ingatan(e.target):0;
+      if(tebakan){sampai=Date.now()+900;kirim(tebakan,0);}
+      timer=setTimeout(ukur,950);
+    };
+    const selesai=()=>setTimeout(()=>{if(!aktif()){sampai=0;clearTimeout(timer);kirim(0,0);}},0);
+    const ketuk=e=>{if(document.activeElement===e.target&&kini==='0|0')mulai(e);};
+    kolom.forEach(el=>{el.addEventListener('focus',mulai);el.addEventListener('blur',selesai);el.addEventListener('click',ketuk);});
+    vk?.addEventListener('geometrychange',ukur);vv?.addEventListener('resize',ukur);vv?.addEventListener('scroll',ukur);
+    if(vk){pemakai++;vk.overlaysContent=true;}
+    return()=>{
+      clearTimeout(timer);
+      kolom.forEach(el=>{el.removeEventListener('focus',mulai);el.removeEventListener('blur',selesai);el.removeEventListener('click',ketuk);});
+      vk?.removeEventListener('geometrychange',ukur);vv?.removeEventListener('resize',ukur);vv?.removeEventListener('scroll',ukur);
+      if(vk&&--pemakai<=0){pemakai=0;vk.overlaysContent=false;}
+    };
+  }
+  return{pasang,fokus,ios,menimpa:!!vk};
+})();
+function angkatPanelLogin(n){document.querySelector('#modalLoginForm .modal-sheet-panel')?.style.setProperty('--keyboard-lift',Math.round(n)+'px');}
 closeModal=(function(asli){return function(id,instant=false){
-  if(id==='modalLoginForm'){document.activeElement?.blur();document.documentElement.style.setProperty('--keyboard-lift','0px');}
+  if(id==='modalLoginForm'){document.activeElement?.blur();angkatPanelLogin(0);}
   asli(id,instant);
 };})(closeModal);
 
@@ -6963,6 +7024,12 @@ html.kunci-login #smoothScrollRoot{overflow:hidden!important;touch-action:none}
 #modalLoginForm.is-closing .modal-sheet-panel{transition:transform .42s cubic-bezier(.32,.72,0,1)!important}
 #modalLoginForm input{transition:border-color .25s ease,box-shadow .25s ease}
 
+/* efek buram dihitung ulang di setiap bingkai; di Android ini yang membuat pop-up tersendat */
+.modal-backdrop-clean,.login-intip-backdrop,.santri-idcard-backdrop,.login-bottom-sheet-card{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* halaman login: lapisan gelap dan panel menutup sampai tepi bawah layar (tanpa garis putih di Android) */
+body.is-login-mode::after{display:none!important}
+body.is-login-mode #modalLoginForm,body.is-login-mode #loadingBackdropOverlay{bottom:0!important}
+
 /* pop-up konfirmasi logout */
 #popupKonfirmasiLogout{transition:opacity .34s cubic-bezier(.22,1,.36,1)!important}
 #popupKonfirmasiLogout .center-popup-card{transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .34s cubic-bezier(.22,1,.36,1)!important}
@@ -6975,7 +7042,7 @@ html.kunci-login #smoothScrollRoot{overflow:hidden!important;touch-action:none}
   let jeda=null;
   function kunci(){
     clearTimeout(jeda);
-    if(akar.classList.contains('kunci-login')) return;
+    if(Kibor.menimpa||akar.classList.contains('kunci-login')) return; // layar memang tidak berubah ukuran
     const shell=document.getElementById('appShell');
     akar.style.setProperty('--tinggi-kunci',window.innerHeight+'px');
     akar.style.setProperty('--tinggi-shell',shell.getBoundingClientRect().height+'px');
@@ -6989,29 +7056,15 @@ html.kunci-login #smoothScrollRoot{overflow:hidden!important;touch-action:none}
   /* geseran jari tidak diteruskan ke latar */
   m.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 
+  const kolom=[...m.querySelectorAll('input')];
   /* iOS: cegah halaman terdorong ke atas saat kolom diketuk */
-  if(/iP(hone|ad|od)/.test(navigator.userAgent)) m.querySelectorAll('input').forEach(i=>
-    i.addEventListener('touchend',e=>{
-      if(document.activeElement===i) return;
-      e.preventDefault();
-      i.style.transform='translateY(-2000px)';
-      i.focus({preventScroll:true});
-      requestAnimationFrame(()=>requestAnimationFrame(()=>i.style.transform=''));
-    }));
-
-  /* panel mengikuti keyboard sekali jalan, tidak memantul saat pindah kolom */
-  const vv=window.visualViewport;
-  if(vv){
-    let t=null;
-    vv.removeEventListener('resize',angkatPanel);
-    vv.removeEventListener('scroll',angkatPanel);
-    const ikuti=()=>{
-      if(akar.classList.contains('kunci-login')) window.scrollTo(0,0);
-      clearTimeout(t);t=setTimeout(angkatPanel,60);
-    };
-    vv.addEventListener('resize',ikuti);
-    vv.addEventListener('scroll',ikuti);
-  }
+  if(Kibor.ios) kolom.forEach(i=>i.addEventListener('touchend',e=>{
+    if(document.activeElement===i) return;
+    e.preventDefault();Kibor.fokus(i);
+  }));
+  /* mengetuk bagian kosong panel tidak menurunkan keyboard */
+  m.addEventListener('mousedown',e=>{if(e.target!==m&&!e.target.closest('input')) e.preventDefault();});
+  Kibor.pasang({kolom,tinggi:()=>window.innerHeight,terap:kb=>{if(m.classList.contains('is-open')) angkatPanelLogin(kb);}});
 })();
 
 /* logout: memudar lembut, tanpa geseran */
@@ -7444,8 +7497,8 @@ html.dc-chat-lock,body.dc-chat-lock{overflow:hidden!important;overscroll-behavio
 #inarohDevChat .dc-send{width:43px;height:43px;border:0;border-radius:13px;background:#009B55;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background-color .12s ease,transform .12s ease,opacity .12s ease}
 #inarohDevChat .dc-send:active,#inarohDevChat .dc-iconbtn:active{transform:scale(.96);background-color:#007F45}
 #inarohDevChat .dc-send:disabled{opacity:.45}
-#inarohDevChat .dc-history{position:absolute;inset:0 0 0 auto;width:min(86%,360px);z-index:8;background:#fff;box-shadow:-12px 0 32px rgba(15,23,42,.15);transform:translateX(105%);transition:transform .34s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column}
-#inarohDevChat .dc-history.open{transform:translateX(0)}
+#inarohDevChat .dc-history{position:absolute;inset:0 0 0 auto;width:min(86%,360px);z-index:8;background:#fff;transform:translateX(105%);transition:transform .34s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column}
+#inarohDevChat .dc-history.open{transform:translateX(0);box-shadow:-12px 0 32px rgba(15,23,42,.15)}
 #inarohDevChat .dc-history-item{display:block;width:100%;text-align:left;padding:13px 15px;border:0;border-bottom:1px solid #F0F3F1;background:#fff}
 #inarohDevChat .dc-history-item:active{background:#F3F8F4}
 #inarohDevChat .dc-modal{position:absolute;inset:0;z-index:12;background:rgba(15,23,42,.32);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;visibility:hidden;transition:opacity .24s ease,visibility .24s ease}
@@ -7459,10 +7512,11 @@ html.dc-chat-lock,body.dc-chat-lock{overflow:hidden!important;overscroll-behavio
 @keyframes dcTyping{0%,60%,100%{opacity:.4;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
 
 /* ===== chat gaya aplikasi native ===== */
-#dashModuleSlideLayer.dc-kbmode{--dc-top:0px;--dc-kb:0px;box-sizing:border-box;padding-top:calc(env(safe-area-inset-top,0px) + var(--dc-top))!important;padding-bottom:var(--dc-kb)!important;height:100dvh!important;transition:transform var(--page-trans-dur) var(--slider-ease),padding-bottom .28s cubic-bezier(.32,.72,0,1)}
+#dashModuleSlideLayer.dc-kbmode{--dc-top:0px;--dc-kb:0px;box-sizing:border-box;padding-top:calc(env(safe-area-inset-top,0px) + var(--dc-top))!important;padding-bottom:var(--dc-kb)!important;height:100dvh!important;transition:transform var(--page-trans-dur) var(--slider-ease)}
 #dashModuleSlideLayer.dc-kbmode.is-dragging{transition:none}
 #inarohDevChat{flex:1 1 0!important;height:auto!important;max-height:none!important}
 #dashModuleSlideLayer.dc-kb-open .dc-compose{padding-bottom:10px}
+#inarohDevChat .dc-compose::after{content:'';position:absolute;left:0;right:0;top:100%;height:70vh;background:#fff;pointer-events:none}
 #dashModuleSlideLayer.dc-kb-open .slide-content-body{padding-bottom:0!important}
 #inarohDevChat .dc-logo{object-fit:cover}
 #inarohDevChat .dc-input{font-size:13px;border-radius:21px;padding:9px 14px}
@@ -7550,6 +7604,10 @@ function inarohChatFace(name){
   img.src=INAROH_FACES[name]; img.classList.toggle('pop',name!=='idle');
   if(name==='happy')inarohFaceTimer=setTimeout(()=>inarohChatFace('idle'),2800);
 }
+function inarohChatFormat(text,role){
+  const aman=inarohChatEscape(text);
+  return role==='user'?aman:aman.replace(/^[ \t]*[*-][ \t]+/gm,'• ').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/\*\*/g,'');
+}
 function inarohChatSplit(text){
   const m=/^↪ «([^\n]*)»\n([\s\S]*)$/.exec(String(text||''));
   return m?{quote:m[1],body:m[2]}:{quote:'',body:String(text||'')};
@@ -7571,7 +7629,7 @@ function inarohChatType(message){
     const near=box.scrollHeight-box.scrollTop-box.clientHeight<60;
     message.shown=n;
     const el=box.querySelector(`.dc-row[data-i="${i}"] .dc-text`);
-    if(el)el.textContent=message.content.slice(0,n);
+    if(el)el.innerHTML=inarohChatFormat(message.content.slice(0,n),'assistant');
     if(near)box.scrollTop=box.scrollHeight;
     if(n<total)requestAnimationFrame(step);
     else{delete message.shown;inarohChatRenderMessages();inarohChatFace('happy');}
@@ -7588,7 +7646,7 @@ function inarohChatRenderMessages(){
     const part=inarohChatSplit(m.content), typing=m.shown!==undefined;
     const quote=part.quote?`<div class="dc-quote">${inarohChatEscape(part.quote)}</div>`:'';
     const body=typing?part.body.slice(0,m.shown):part.body;
-    return `<div class="dc-row ${role}${i>=inarohChatShown?' dc-new':''}${on?' on':''}" data-i="${i}"${m.id?' data-sel':''}><span class="dc-check">${on?'✓':''}</span><div class="dc-bubble ${role}">${quote}<div class="dc-text">${inarohChatEscape(body)}</div>${time}</div></div>`;
+    return `<div class="dc-row ${role}${i>=inarohChatShown?' dc-new':''}${on?' on':''}" data-i="${i}"${m.id?' data-sel':''}><span class="dc-check">${on?'✓':''}</span><div class="dc-bubble ${role}">${quote}<div class="dc-text">${inarohChatFormat(body,role)}</div>${time}</div></div>`;
   }).join('')+(inarohChatTyping?'<div class="dc-row"><div class="dc-bubble assistant"><span class="dc-typing"><i></i><i></i><i></i></span></div></div>':'')
   +(!inarohChatSelected&&inarohChatConversationId&&!inarohChatTyping&&!inarohChatMessages.some(m=>m.role==='user')?'<div class="dc-chips">'+INAROH_QUICK.map(q=>`<button type="button" class="dc-chip">${q}</button>`).join('')+'</div>':'');
   inarohChatShown=inarohChatMessages.length;
@@ -7616,12 +7674,7 @@ function inarohChatSheet(title,label,onYes){
   o.querySelector('.x').addEventListener('click',o.close);
   o.querySelector('.item').addEventListener('click',()=>{o.close();onYes();});
 }
-function inarohChatFocusInput(){
-  const input=document.getElementById('dcInput'); if(!input||document.activeElement===input)return;
-  input.style.transform='translateY(-2000px)';
-  input.focus({preventScroll:true});
-  setTimeout(()=>{input.style.transform='';},60);
-}
+function inarohChatFocusInput(){Kibor.fokus(document.getElementById('dcInput'));}
 function inarohChatCopy(text){
   const fallback=()=>{const h=document.createElement('textarea');h.value=text;h.readOnly=true;h.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(h);h.select();h.setSelectionRange(0,text.length);document.execCommand('copy');h.remove();};
   if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).catch(fallback);else fallback();
@@ -7767,7 +7820,7 @@ async function inarohChatSend(){
 let inarohChatViewportCleanup = null;
 function inarohChatBindKeyboard(){
   if(inarohChatViewportCleanup) inarohChatViewportCleanup();
-  const root=document.getElementById('inarohDevChat'), layer=document.getElementById('dashModuleSlideLayer'), vv=window.visualViewport;
+  const root=document.getElementById('inarohDevChat'), layer=document.getElementById('dashModuleSlideLayer');
   if(!root||!layer)return;
   const input=document.getElementById('dcInput'), box=document.getElementById('dcMessages'), send=document.getElementById('dcSend'), down=document.getElementById('dcDown');
   const pageY=window.scrollY||0, body=document.body, htmlEl=document.documentElement;
@@ -7784,30 +7837,42 @@ function inarohChatBindKeyboard(){
   ro?.observe(box);
   down.addEventListener('click',()=>box.scrollTo({top:box.scrollHeight,behavior:'smooth'}));
 
-  let guessUntil=0, timer=0;
-  const apply=(kb,top)=>{
-    layer.style.setProperty('--dc-kb',kb+'px');layer.style.setProperty('--dc-top',top+'px');
-    layer.classList.toggle('dc-kb-open',kb>0);
+  /* Naik: kolom dan pesan digeser dengan transform, tata letak baru dipasang di akhir.
+     Turun: tata letak dipasang dulu, lalu digeser turun. Header tidak pernah ikut bergerak. */
+  const compose=root.querySelector('.dc-compose'), ikut=[document.getElementById('dcReplyBar'),document.getElementById('dcEditBar'),compose];
+  let gerakan=[], kbKini=0;
+  const tata=(kb,g)=>{
+    kbKini=kb;layer.style.setProperty('--dc-kb',kb+'px');layer.classList.toggle('dc-kb-open',kb>0);
+    box.scrollTop=box.scrollHeight-box.clientHeight-g;
   };
-  const update=()=>{
-    if(!vv||document.activeElement!==input)return apply(0,0);
-    const top=Math.max(0,Math.round(vv.offsetTop)), kb=Math.max(0,Math.round(layer.offsetHeight-vv.height-top));
-    if(kb<80){if(Date.now()>guessUntil)apply(0,0);return;}
-    try{localStorage.setItem('dcKb',kb);}catch(e){}
-    apply(kb,top);
+  const jarak=()=>gap=Math.max(0,box.scrollHeight-box.scrollTop-box.clientHeight);
+  const geserBox=()=>{const t=getComputedStyle(box).transform;return t&&t!=='none'?new DOMMatrixReadOnly(t).m42:0;};
+  const hentikan=()=>{gerakan.forEach(a=>{a.onfinish=null;a.cancel();});gerakan=[];};
+  const terap=(kb,geser)=>{
+    const yLihat=compose.getBoundingClientRect().top, sLihat=box.scrollTop-geserBox();
+    hentikan();
+    layer.style.setProperty('--dc-top',geser+'px');
+    const g=jarak(), lama=kbKini, sLama=box.scrollTop, yLama=compose.getBoundingClientRect().top;
+    tata(kb,g);
+    const yBaru=compose.getBoundingClientRect().top, sBaru=box.scrollTop, naik=yBaru<yLihat-1;
+    if(Math.abs(yBaru-yLihat)<2||document.hidden)return;
+    const main=(el,a,b)=>el.animate([{transform:`translate3d(0,${a}px,0)`},{transform:`translate3d(0,${b}px,0)`}],{duration:naik?420:380,easing:'cubic-bezier(.32,.72,0,1)',fill:'both'});
+    if(naik){
+      tata(lama,g);box.scrollTop=sLama;
+      gerakan=[...ikut.map(el=>main(el,yLihat-yLama,yBaru-yLama)),main(box,sLama-sLihat,sLama-sBaru)];
+      gerakan[gerakan.length-1].onfinish=()=>{hentikan();tata(kb,jarak());};
+    }else{
+      gerakan=[...ikut.map(el=>main(el,yLihat-yBaru,0)),main(box,sBaru-sLihat,0)];
+      gerakan[gerakan.length-1].onfinish=hentikan;
+    }
   };
-  const onFocus=()=>{
-    let saved=0;try{saved=Number(localStorage.getItem('dcKb'))||0;}catch(e){}
-    if(saved&&'ontouchstart' in window){apply(saved,0);guessUntil=Date.now()+700;}
-    clearTimeout(timer);timer=setTimeout(update,750);
-  };
-  const onBlur=()=>{guessUntil=0;clearTimeout(timer);apply(0,0);};
-  input.addEventListener('focus',onFocus);input.addEventListener('blur',onBlur);
+  const lepasKibor=Kibor.pasang({kolom:[input],tinggi:()=>layer.offsetHeight,terap});
   input.addEventListener('input',inarohChatResizeInput);
-  vv?.addEventListener('resize',update);vv?.addEventListener('scroll',update);
 
-  // fokus tanpa membuat iOS mendorong halaman ke atas
-  input.addEventListener('touchend',e=>{if(document.activeElement!==input){e.preventDefault();inarohChatFocusInput();}},{passive:false});
+  // iOS: fokus tanpa mendorong halaman ke atas
+  if(Kibor.ios)input.addEventListener('touchend',e=>{if(document.activeElement!==input){e.preventDefault();inarohChatFocusInput();}},{passive:false});
+  // mengetuk percakapan atau header tidak menurunkan keyboard
+  root.addEventListener('mousedown',e=>{if(!e.target.closest('input,textarea'))e.preventDefault();});
   // tombol kirim tidak menurunkan keyboard
   send.addEventListener('mousedown',e=>e.preventDefault());
   send.addEventListener('touchend',e=>{e.preventDefault();inarohChatSend();},{passive:false});
@@ -7838,7 +7903,8 @@ function inarohChatBindKeyboard(){
     }
     const s=e.target.closest('.dc-messages,#dcHistoryList,.dc-input');
     if(!s||s.scrollHeight<=s.clientHeight+1)e.preventDefault();
-    if(s===box&&dy>70&&Math.abs(dy)>Math.abs(dx)&&document.activeElement===input)input.blur();
+    // keyboard tetap terbuka saat percakapan digulir; di ujung daftar, tarikan tidak diteruskan ke halaman
+    else if(s===box&&kbKini&&e.cancelable&&((dy>0&&box.scrollTop<=0)||(dy<0&&box.scrollTop+box.clientHeight>=box.scrollHeight-1)))e.preventDefault();
   };
   const onEnd=e=>{
     cancel();if(held&&e.cancelable)e.preventDefault();
@@ -7868,8 +7934,7 @@ function inarohChatBindKeyboard(){
   document.addEventListener('gesturestart',onGesture,{passive:false});
 
   inarohChatViewportCleanup=()=>{
-    clearTimeout(timer);cancel();ro?.disconnect();
-    vv?.removeEventListener('resize',update);vv?.removeEventListener('scroll',update);
+    lepasKibor();hentikan();cancel();ro?.disconnect();
     document.removeEventListener('gesturestart',onGesture);
     input.blur();
     layer.querySelectorAll('.dc-over,.dc-toast').forEach(n=>n.remove());
