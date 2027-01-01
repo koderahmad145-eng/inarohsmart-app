@@ -2148,8 +2148,11 @@ body::after{bottom:0;top:auto;height:env(safe-area-inset-bottom,0px)}
 
 <style id="pulau-gaya">
 /* pesan kapsul: melayang di atas halaman, jadi isi halaman tidak pernah bergeser */
-#pulau{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px + var(--pl-vv,0px));z-index:2147482000;width:40px;height:40px;margin:0;padding:0;border:0;border-radius:20px;background:#fff;color:#1E293B;overflow:hidden;contain:layout paint style;box-shadow:0 0 0 1px rgba(15,23,42,.07),0 8px 24px rgba(15,23,42,.16);transform:translate3d(-50%,calc(-100% - env(safe-area-inset-top,0px) - 30px),0) scale(.6);visibility:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;text-align:left;transition:transform .42s cubic-bezier(.4,0,.2,1),width .44s cubic-bezier(.22,1,.36,1),height .44s cubic-bezier(.22,1,.36,1),visibility 0s .42s}
+#pulau{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px + var(--pl-vv,0px));z-index:2147482000;width:40px;height:40px;margin:0;padding:0;border:0;border-radius:20px;background:#fff;color:#1E293B;overflow:hidden;contain:layout paint style;box-shadow:0 0 0 1px rgba(15,23,42,.07),0 8px 24px rgba(15,23,42,.16);transform:translate3d(-50%,calc(-100% - env(safe-area-inset-top,0px) - 30px),0) scale(.6);visibility:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;text-align:left;transition:none}
 #pulau.turun{transform:translate3d(-50%,0,0);visibility:visible;transition:transform .5s cubic-bezier(.3,1.25,.5,1),width .48s cubic-bezier(.22,1,.36,1),height .48s cubic-bezier(.22,1,.36,1),visibility 0s}
+/* keluar: mengecil dan naik menyambung jadi satu gerakan, tanpa jeda di tengah */
+#pulau.turun.keluar{transform:translate3d(-50%,calc(-100% - env(safe-area-inset-top,0px) - 30px),0) scale(.72);opacity:0;transition:width .56s cubic-bezier(.45,.05,.3,1),height .56s cubic-bezier(.45,.05,.3,1),transform .52s cubic-bezier(.42,0,.7,.7) .24s,opacity .2s linear .54s}
+#pulau.turun.keluar .pl-teks{opacity:0!important;transition:opacity .26s ease-in-out!important}
 #pulau .pl-isi{position:absolute;left:0;top:0;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:min(calc(100vw - 24px),420px);padding:6px 18px 6px 6px;box-sizing:border-box;transition:opacity .2s}
 #pulau .pl-isi.lama{opacity:0}
 #pulau .pl-ikon{flex:none;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff;font:700 13px/1 inherit;background:var(--pl-warna,#0B7A35)}
@@ -2233,6 +2236,7 @@ const Pulau = (() => {
     terakhir = [judul, teks].filter(Boolean).join(' ');
     suara.textContent = terakhir || 'Tersimpan';
     const sudah = el.classList.contains('turun');
+    el.classList.remove('keluar');
     [...el.children].forEach(x => { if (sudah) { x.classList.add('lama'); setTimeout(() => x.remove(), 220); } else x.remove(); });
     el.append(isi);
     const adaTeks = !!(judul || teks);
@@ -2245,14 +2249,13 @@ const Pulau = (() => {
     if (sudah) buka();
     else { el.style.width = el.style.height = '40px'; el.classList.remove('lebar'); void el.offsetWidth; el.classList.add('turun'); nanti(buka, 300); }
     if (jenis !== 'hijau') nanti(() => el.classList.add('tekan-ikon'), sudah ? 60 : 420);
-    if (!tetap) nanti(tutup, lama || (adaTeks ? Math.min(9000, Math.max(3200, 1900 + terakhir.length * 62)) : 1500));
+    if (!tetap) nanti(tutup, lama || 3000);
   }
   function tutup() {
-    if (!el || !el.classList.contains('turun')) return;
+    if (!el || !el.classList.contains('turun') || el.classList.contains('keluar')) return;
     bersihkanJadwal();
-    const kecil = el.classList.contains('lebar');
-    el.classList.remove('lebar', 'tekan-ikon'); el.style.width = el.style.height = '40px';
-    nanti(() => el.classList.remove('turun'), kecil ? 300 : 0);
+    el.classList.add('keluar'); el.classList.remove('lebar', 'tekan-ikon'); el.style.width = el.style.height = '40px';
+    nanti(() => el.classList.remove('turun', 'keluar'), 790);
   }
   return {
     tampil, tutup, rapikan,
@@ -2260,7 +2263,7 @@ const Pulau = (() => {
     info: teks => tampil({ jenis: 'info', teks: rapikan(teks) }),
     gagal(teks) { const t = rapikan(teks); tampil({ jenis: jenisDari(t), teks: t, tetap: /sudah berakhir|keluar otomatis/i.test(t) }); },
     centang: () => tampil({ jenis: 'hijau' }),
-    get teks() { return el?.classList.contains('turun') ? terakhir : ''; }
+    get teks() { return el?.classList.contains('turun') && !el.classList.contains('keluar') ? terakhir : ''; }
   };
 })();
 </script>
@@ -5117,7 +5120,7 @@ async function gantiSantri(indeks) {
     applySessionShell();
     renderCurrentModule();
     const dibuka = state.activeSantri;
-    setTimeout(() => { if (state.activeSantri === dibuka) Pulau.tampil({ judul: `Beralih ke ${dibuka.nama}`, teks: ['NIS ' + dibuka.nis, dibuka.kelas].filter(Boolean).join(' • '), foto: dibuka.foto || '', inisial: (dibuka.nama || '?').slice(0, 1).toUpperCase(), lama: 3400 }); }, 260);
+    setTimeout(() => { if (state.activeSantri === dibuka) Pulau.tampil({ judul: `Beralih ke ${dibuka.nama}`, teks: ['NIS ' + dibuka.nis, dibuka.kelas].filter(Boolean).join(' • '), foto: dibuka.foto || '', inisial: (dibuka.nama || '?').slice(0, 1).toUpperCase() }); }, 260);
   } catch (err) {
     if (state.activeSantri) Pulau.gagal(err?.message || 'Gagal membuka data santri. Silakan coba lagi.');
   } finally {
