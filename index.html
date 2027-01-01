@@ -2157,6 +2157,68 @@ const WALI_SESSION_KEY = 'alin_wali_session_v1';
 let waliSessionToken = '';
 let waliSessionNis = [];
 
+/* ==================== PENJAGA SESI ====================
+   Satu akun hanya aktif di satu perangkat. Selama aplikasi terbuka, tanda aktif
+   dikirim tiap menit; bila didiamkan terlalu lama, akun keluar sendiri. */
+const KUNCI_PERANGKAT = 'alin_perangkat_v1';
+let idPerangkatSementara = '';
+function ambilIdPerangkat() {
+  try {
+    let id = localStorage.getItem(KUNCI_PERANGKAT);
+    if (!id || id.length < 32) {
+      id = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem(KUNCI_PERANGKAT, id);
+    }
+    return id;
+  } catch (_) {
+    idPerangkatSementara = idPerangkatSementara || Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
+    return idPerangkatSementara;
+  }
+}
+
+function buatPenjagaSesi({ batasMenit, denyut, saatBerakhir }) {
+  const batas = batasMenit * 60000;
+  let nomor = 0, aktif = false, sibuk = false, timer = 0, terakhir = 0;
+  function berhenti() { aktif = false; nomor++; sibuk = false; clearInterval(timer); }
+  function akhiri(pesan) { if (!aktif) return; berhenti(); saatBerakhir(pesan); }
+  async function periksa() {
+    if (!aktif) return;
+    if (Date.now() - terakhir >= batas) return akhiri(`Anda keluar otomatis karena aplikasi tidak dipakai ${batasMenit} menit. Silakan login kembali.`);
+    if (sibuk) return;
+    const ini = nomor;
+    sibuk = true;
+    try {
+      const hidup = await denyut();
+      if (ini === nomor && hidup === false) akhiri('Sesi Anda sudah berakhir atau akun ini dipakai di perangkat lain. Silakan login kembali.');
+    } catch (_) { /* internet putus: coba lagi pada denyut berikutnya */ }
+    finally { if (ini === nomor) sibuk = false; }
+  }
+  const catat = () => { if (!aktif) return; if (Date.now() - terakhir >= batas) periksa(); else terakhir = Date.now(); };
+  ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(n => window.addEventListener(n, catat, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') periksa(); });
+  return {
+    mulai() { berhenti(); aktif = true; terakhir = Date.now(); timer = setInterval(periksa, 60000); },
+    berhenti, akhiri, periksa
+  };
+}
+
+const penjagaSesiWali = buatPenjagaSesi({
+  batasMenit: 15,
+  async denyut() {
+    if (!waliSessionToken) return false;
+    try { await callWaliFunction(WALI_AUTH_URL, { action: 'verify', token: waliSessionToken }); return true; }
+    catch (err) { if (err?.status === 401) return false; throw err; }
+  },
+  saatBerakhir(pesan) { keluarOtomatisWali(pesan); }
+});
+
+/* Dipanggil bila server menolak token yang sedang dipakai. */
+function tandaiSesiWaliMati(token) {
+  if (token && token === waliSessionToken && state.activeSantri) {
+    setTimeout(() => penjagaSesiWali.akhiri('Sesi Anda sudah berakhir atau akun ini dipakai di perangkat lain. Silakan login kembali.'), 0);
+  }
+}
+
 async function callWaliFunction(url, payload) {
   const res = await fetch(url, {
     method: 'POST',
@@ -2168,6 +2230,7 @@ async function callWaliFunction(url, payload) {
   if (!res.ok || data.success === false || data.error) {
     const err = new Error(data.error || `Permintaan gagal (${res.status})`);
     err.status = res.status;
+    if (res.status === 401) tandaiSesiWaliMati(payload?.token);
     throw err;
   }
   return data;
@@ -4784,7 +4847,7 @@ async function handleWaliLoginSubmit(e) {
 
   let issuedToken = '';
   try {
-    const auth = await callWaliFunction(WALI_AUTH_URL, { action: 'login', phone, password });
+    const auth = await callWaliFunction(WALI_AUTH_URL, { action: 'login', phone, password, perangkat: ambilIdPerangkat() });
     if (!auth.success || !auth.token) throw new Error('Login tidak menghasilkan sesi yang valid.');
     issuedToken = auth.token;
     const nisList = Array.isArray(auth.santri_nis) ? auth.santri_nis.map(x => String(x).trim()).filter(Boolean) : [];
@@ -4794,9 +4857,7 @@ async function handleWaliLoginSubmit(e) {
       throw new Error('Akun berhasil login, tetapi belum terhubung dengan data santri. Hubungi admin untuk verifikasi relasi wali-santri.');
     }
 
-    const nis = nisList[0];
-    const payload = await fetchWaliSantriData(nis);
-    if (!payload.success || !payload.santri) throw new Error('Data santri tidak berhasil dimuat.');
+    const payload = await muatSemuaAnak(nisList);
     const found = mapWaliDataSantri(payload.santri);
     state.activeSantri = found;
     await loadSantriSubData(found, payload);
@@ -4807,6 +4868,7 @@ async function handleWaliLoginSubmit(e) {
     if (remainingLoadingMs > 0) await new Promise(resolve => setTimeout(resolve, remainingLoadingMs));
 
     clearTimeout(tampil);
+    penjagaSesiWali.mulai();
     await playStackSlideToDashboard();
   } catch (err) {
     clearTimeout(tampil);
@@ -4823,6 +4885,99 @@ async function handleWaliLoginSubmit(e) {
   }
 }
 
+/* ==================== WALI DENGAN LEBIH DARI SATU ANAK ==================== */
+const ANAK_TERPILIH_KEY = 'alin_wali_anak_terpilih_v1';
+
+/* Muat semua anak yang terhubung. Anak yang sudah tidak aktif dilewati, jadi tidak
+   menghalangi wali membuka data anak lainnya. Mengembalikan data anak yang dibuka. */
+async function muatSemuaAnak(nisList) {
+  const unik = [...new Set(nisList.map(n => String(n || '').trim()).filter(Boolean))];
+  const hasil = await Promise.allSettled(unik.map(nis => fetchWaliSantriData(nis)));
+  const gagal = hasil.find(h => h.status === 'rejected' && h.reason?.status !== 404);
+  if (gagal) throw gagal.reason;
+  const daftar = hasil.filter(h => h.status === 'fulfilled' && h.value?.santri).map(h => h.value)
+    .sort((a, b) => String(a.santri.nama || '').localeCompare(String(b.santri.nama || ''), 'id'));
+  if (!daftar.length) throw new Error('Santri yang terhubung dengan akun ini sudah tidak aktif. Silakan hubungi pengurus.');
+  state.daftarAnak = daftar.map(d => ({ nis: String(d.santri.nis), nama: d.santri.nama || '-', kelas: d.santri.kelas || '-', kamar: d.santri.kamar || '-' }));
+  let terpilih = '';
+  try { terpilih = sessionStorage.getItem(ANAK_TERPILIH_KEY) || ''; } catch (_) {}
+  return daftar.find(d => String(d.santri.nis) === terpilih) || daftar[0];
+}
+
+function bersihkanChatAsisten() {
+  try {
+    if (inarohChatViewportCleanup) inarohChatViewportCleanup();
+    inarohChatConversationId = ''; inarohChatMessages = []; inarohChatShown = 0;
+  } catch (_) {}
+}
+
+function openGantiSantriSlide() {
+  if (!state.activeSantri || (state.daftarAnak || []).length < 2) return;
+  openSubSlideLayer('layerSayaLevel1', `
+    ${renderSlideHeaderClean('GANTI SANTRI', "closeSubSlideLayer('layerSayaLevel1')")}
+    <div class="flex-1 overflow-y-auto bg-white px-[clamp(16px,4.8vw,22px)] pt-3 pb-8 space-y-3.5">
+      ${state.daftarAnak.map((a, i) => {
+        const dibuka = a.nis === String(state.activeSantri.nis);
+        return `
+      <button type="button" onclick="gantiSantri(${i})" ${dibuka ? 'aria-current="true"' : ''}
+        class="touch-press w-full bg-[#F3F4F6] rounded-[14px] px-4 py-3.5 flex items-center justify-between gap-3 text-left">
+        <span class="min-w-0">
+          <span class="block text-[13px] font-medium text-slate-800 uppercase truncate">${escapeHtml(a.nama)}</span>
+          <span class="block text-[11.5px] font-normal text-slate-500 mt-0.5 truncate">NIS ${escapeHtml(a.nis)} • ${escapeHtml(a.kelas)} • ${escapeHtml(a.kamar)}</span>
+        </span>
+        ${dibuka ? '<span class="text-[11.5px] font-medium text-brand shrink-0">Sedang dibuka</span>' : '<i data-lucide="chevron-right" class="w-4 h-4 text-slate-700 shrink-0"></i>'}
+      </button>`;
+      }).join('')}
+    </div>
+  `);
+}
+
+let sedangGantiSantri = false;
+async function gantiSantri(indeks) {
+  const anak = (state.daftarAnak || [])[indeks];
+  if (!anak || !state.activeSantri || sedangGantiSantri) return;
+  if (anak.nis === String(state.activeSantri.nis)) { closeSubSlideLayer('layerSayaLevel1'); return; }
+  sedangGantiSantri = true;
+  const token = waliSessionToken;
+  const loader = document.getElementById('loadingBackdropOverlay');
+  loader?.classList.add('is-active');
+  try {
+    const payload = await fetchWaliSantriData(anak.nis);
+    if (!payload?.santri) throw new Error('Data santri tidak berhasil dimuat.');
+    if (!state.activeSantri || token !== waliSessionToken) return; // sudah keluar saat data dimuat
+    state.activeSantri = mapWaliDataSantri(payload.santri);
+    await loadSantriSubData(state.activeSantri, payload);
+    try { sessionStorage.setItem(ANAK_TERPILIH_KEY, anak.nis); } catch (_) {}
+    bersihkanChatAsisten();
+    state.mutasiSelectedMonth = null;
+    state.mutasiFilterMode = 'none';
+    state.mutasiMonthBarScrollLeft = 0;
+    state.dashMutasiMode = 'none';
+    state.dashTagihanTab = 'Semua';
+    state.currentPage = 'dashboard';
+    state.navHistory = ['dashboard'];
+    state.scrollPositions = {};
+    closeDashboardSlideModuleImmediate();
+    closeAllSubSlideLayersImmediate();
+    applySessionShell();
+    renderCurrentModule();
+  } catch (err) {
+    if (state.activeSantri) window.alert(err?.message || 'Gagal membuka data santri. Silakan coba lagi.');
+  } finally {
+    sedangGantiSantri = false;
+    loader?.classList.remove('is-active');
+  }
+}
+
+/* Keluar tanpa menekan Logout: tutup semua lapisan, lalu tampilkan alasannya di form login. */
+async function keluarOtomatisWali(pesan) {
+  if (!state.activeSantri) return;
+  document.querySelectorAll('.is-open').forEach(el => el.classList.remove('is-open'));
+  await keluarWaliLangsung();
+  openLoginFormSheet();
+  setLoginError(pesan);
+}
+
 async function logoutWali() {
   const tokenToRevoke = waliSessionToken;
   bersihkanDataSantriDiHp();
@@ -4830,7 +4985,10 @@ async function logoutWali() {
     Promise.resolve(callWaliFunction(WALI_AUTH_URL, { action: 'logout', token: tokenToRevoke }))
       .catch(() => console.warn('Logout server-side tidak terkonfirmasi.'));
   }
+  penjagaSesiWali.berhenti();
   clearWaliSession();
+  state.daftarAnak = [];
+  bersihkanChatAsisten();
   stopInfoAutoSwipeTimer();
   closeDashboardSlideModuleImmediate();
   closeAllSubSlideLayersImmediate();
@@ -6411,6 +6569,15 @@ function renderProfilSayaPage(container) {
           <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
         </button>
 
+        ${(state.daftarAnak || []).length > 1 ? `
+        <button type="button" onclick="openGantiSantriSlide()" class="touch-press w-full py-3.5 flex items-center justify-between text-left">
+          <div class="flex items-center gap-3.5 min-w-0">
+            ${getSayaLineIconSvg('profil')}
+            <span class="text-[13px] font-normal text-slate-800 truncate">Ganti Santri (${state.daftarAnak.length} anak)</span>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+        </button>` : ''}
+
         <button type="button" onclick="openKeamananAkunSlide()" class="touch-press w-full py-3.5 flex items-center justify-between text-left">
           <div class="flex items-center gap-3.5 min-w-0">
             ${getSayaLineIconSvg('keamanan')}
@@ -6494,6 +6661,8 @@ renderTagihanSweepSkeletonHtml=(ringkas)=>garisShimmer(ringkas?6:9);
 renderGenericModuleSweepHtml=()=>garisShimmer(6);
 
 /* animasi keluar: dasbor bergeser pergi (fungsi ada di skrip transisi-bersama) */
+/* tanpa animasi, untuk keluar otomatis: data langsung ditutup walau aplikasi di latar belakang */
+const keluarWaliLangsung=logoutWali;
 logoutWali=(function(keluarAsli){return function(){ geserKeluarDasbor(keluarAsli); };})(logoutWali);
 
 /* Urutan loading login diatur langsung di handleWaliLoginSubmit. */
@@ -6664,12 +6833,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!saved?.token) { clearWaliSession(); return; }
       const verified = await callWaliFunction(WALI_AUTH_URL, { action: 'verify', token: saved.token });
       saveWaliSession(saved.token, verified.expires_at, verified.santri_nis || []);
-      const nis = waliSessionNis[0];
-      if (!nis) { clearWaliSession(); return; }
-      const payload = await fetchWaliSantriData(nis);
-      if (!payload?.santri) { clearWaliSession(); return; }
+      if (!waliSessionNis.length) { clearWaliSession(); return; }
+      const payload = await muatSemuaAnak(waliSessionNis);
       state.activeSantri = mapWaliDataSantri(payload.santri);
       await loadSantriSubData(state.activeSantri, payload);
+      penjagaSesiWali.mulai();
 
       // Siapkan Dashboard di balik splash agar logo splash dapat mengecil
       // tepat menuju logo header Dashboard, tanpa menampilkan halaman login.
@@ -7331,6 +7499,7 @@ async function inarohAssistantRequest(payload) {
     body:JSON.stringify({...payload,token:waliSessionToken,santri_nis:String(state.activeSantri.nis)})
   });
   const data = await response.json().catch(()=>({}));
+  if(response.status===401) tandaiSesiWaliMati(waliSessionToken);
   if(!response.ok || data.error || data.success===false) throw new Error(data.error || 'Permintaan Assistant gagal.');
   return data;
 }
