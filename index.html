@@ -2135,32 +2135,29 @@ body::after{bottom:0;top:auto;height:env(safe-area-inset-bottom,0px)}
 </div>
 
 <style id="pulau-gaya">
-/* pesan kapsul gaya Dynamic Island: melayang di atas halaman. Lebarnya selalu dihitung dari tengah oleh
-   wadahnya, bukan dengan geseran persen (di Safari geseran persen membuat kapsul melebar ke kanan dulu). */
-#pulauRel{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 9px + var(--pl-vv,0px));z-index:2147482000;display:flex;justify-content:center;pointer-events:none}
-#pulau{position:relative;flex:none;width:118px;height:36px;margin:0;padding:0;border:0;border-radius:18px;background:#000;color:#fff;overflow:hidden;contain:layout paint style;visibility:hidden;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;text-align:left;will-change:transform,width,height}
+/* pesan gaya notifikasi iPhone: kaca bening selebar layar, tumbuh dari pojok kiri atas lalu mengecil lagi ke sana */
+#pulauRel{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 9px + var(--pl-vv,0px));z-index:2147482000;display:flex;justify-content:center;pointer-events:none}
+#pulau{position:relative;flex:1 1 auto;width:100%;max-width:430px;min-width:0;min-height:66px;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:27px;color:#0B1220;background:rgba(255,255,255,.94);box-shadow:inset 0 0 0 .8px rgba(255,255,255,.85),inset 0 1px 1px #fff,0 0 0 .5px rgba(6,42,26,.07),0 10px 28px rgba(6,42,26,.2);display:flex;align-items:center;transform-origin:9% 32%;visibility:hidden;pointer-events:auto;touch-action:none;cursor:default;text-align:left;will-change:transform,opacity;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#pulau{background:rgba(255,255,255,.52);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}}
 #pulau.turun{visibility:visible}
-#pulau .pl-kecil,#pulau .pl-isi{position:absolute;transition:opacity .22s ease,filter .3s ease}
-#pulau .pl-kecil{inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 7px}
-#pulau .pl-isi{left:50%;top:0;transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;box-sizing:border-box;padding:11px 22px 11px 12px;opacity:0;-webkit-filter:blur(8px);filter:blur(8px)}
-#pulau.lebar .pl-kecil{opacity:0;-webkit-filter:blur(6px);filter:blur(6px)}
-#pulau.lebar .pl-isi{opacity:1;-webkit-filter:none;filter:none;transition:opacity .3s ease .08s,filter .38s ease .08s}
-#pulau .pl-isi.lama,#pulau .pl-kecil.lama{opacity:0!important;transition:opacity .16s ease!important}
-#pulau .pl-ikon{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff;font-weight:700;font-size:18px;line-height:1;background:var(--pl-warna,#16A34A)}
-#pulau .pl-kecil .pl-ikon{width:22px;height:22px;font-size:11px}
-#pulau .pl-ikon svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-#pulau .pl-ikon img{width:100%;height:100%;object-fit:cover;display:block}
-#pulau .pl-titik{width:7px;height:7px;margin-right:5px;border-radius:50%;background:var(--pl-warna,#16A34A)}
-#pulau .pl-teks{min-width:0;font-size:13.5px;line-height:19px;font-weight:500;letter-spacing:0;text-transform:none;white-space:normal;overflow-wrap:anywhere}
-#pulau .pl-teks b{display:block;font-weight:600;line-height:18px}#pulau .pl-teks small{display:block;font-size:12px;line-height:16px;color:#A1A1AA;font-weight:400}
+#pulau .pl-isi{flex:1;min-width:0;display:flex;align-items:center;gap:13px;box-sizing:border-box;padding:12px 18px 12px 14px}
+#pulau .pl-isi.ganti{animation:plGanti .24s ease}@keyframes plGanti{from{opacity:0}to{opacity:1}}
+#pulau .pl-ikon{position:relative;flex:none;width:40px;height:40px}
+#pulau .pl-bulat{width:40px;height:40px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;line-height:1;background:var(--pl-warna,#16A34A)}
+#pulau .pl-bulat svg{width:55%;height:55%;fill:none;stroke:currentColor;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+#pulau .pl-bulat img{width:100%;height:100%;object-fit:cover;display:block}
+#pulau .pl-logo{position:absolute;right:-5px;bottom:-3px;width:18px;height:18px;border-radius:5px;background:#0B7A35;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px rgba(255,255,255,.55)}#pulau .pl-logo svg{width:12px;height:12px;fill:#fff}
+#pulau .pl-teks{flex:1;min-width:0;font-size:14px;line-height:19px;font-weight:500;letter-spacing:0;text-transform:none;white-space:normal;overflow-wrap:anywhere}
+#pulau .pl-teks time{float:right;margin-left:12px;font-size:12px;font-weight:400;color:#4B5563;white-space:nowrap}
+#pulau .pl-teks b{display:block;font-weight:600}#pulau .pl-teks small{display:block;font-size:13px;line-height:18px;color:#1F2937;font-weight:400}
 #pulauSuara{position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;top:0;left:0}
 @media (prefers-reduced-motion:reduce){#pulau *{transition-duration:.01ms!important;animation:none!important}}
 @media print{#pulauRel,#pulauSuara{display:none!important}}
 </style>
 <script id="pulau-js">
-/* ==================== PESAN KAPSUL (sama di ketiga aplikasi) ====================
-   Urutan: kapsul turun, membuka sesuai isi, 3,5 detik kemudian mengecil, diam 1,2 detik, lalu naik.
-   Ditekan lama saat kecil: membuka lagi. Diusap ke atas: langsung ditutup. */
+/* ==================== PESAN NOTIFIKASI (sama di ketiga aplikasi) ====================
+   Tumbuh dari pojok kiri atas, tampil 4 detik (pesan panjang 6 detik), lalu mengecil ke pojok yang sama.
+   Diketuk atau diusap ke atas: langsung ditutup. */
 const Pulau = (() => {
   const IKON = {
     orang: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1-5 14-5 15 0"/></svg>',
@@ -2170,68 +2167,56 @@ const Pulau = (() => {
     sesi: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
     info: '<svg viewBox="0 0 24 24"><path d="M12 11v6M12 7h.01"/></svg>'
   };
+  const LOGO = '<svg viewBox="0 0 24 24"><path d="M12 2.5c2.8 2.200 6 4 6 7.5H6c0-3.5 3.2-5.300 6-7.5ZM4 12h16v2H4zM5 15h3v6H5zM16 15h3v6h-3zM9.5 21v-3.5a2.5 2.5 0 0 1 5 0V21z"/></svg>';
   const WARNA = { orang: '#0B7A35', hijau: '#16A34A', gagal: '#EF4444', putus: '#F59E0B', sesi: '#F59E0B', info: '#F59E0B' };
-  const KECIL = { w: 118, h: 36 }, LAMA_BUKA = 3500, LAMA_KECIL = 1200;
-  let rel = null, el = null, suara = null, jadwal = [], terakhir = '', tahap = 'hilang', ukuran = { ...KECIL }, tetapKini = false, adaIsi = false;
-  const nanti = (f, ms) => jadwal.push(setTimeout(f, ms));
-  const bersihkanJadwal = () => jadwal.splice(0).forEach(clearTimeout);
+  const LAMA = 4000, LAMA_PANJANG = 6000;
+  let rel = null, el = null, suara = null, jam = 0, terakhir = '', terbuka = false, tetapKini = false, lama = LAMA;
 
-  /* gerakan pegas: kecepatan dibawa terus saat arah berubah, jadi tidak pernah berhenti mendadak */
-  const P = { ...KECIL, y: -60, s: 1 }, V = { w: 0, h: 0, y: 0, s: 0 }, T = { ...P };
-  let kaku = 170, redam = 21, raf = 0, lalu = 0;
-  const atasLayar = () => -(rel.getBoundingClientRect().top + 48);
+  /* gerakan pegas: hanya skala, geseran, dan keburaman, jadi isi halaman tidak ikut bergerak */
+  const P = { s: .1, y: -6 }, V = { s: 0, y: 0 }, T = { s: 1, y: 0 };
+  let kaku = 150, redam = 19, raf = 0, lalu = 0;
   function gambar() {
-    el.style.width = P.w.toFixed(2) + 'px'; el.style.height = P.h.toFixed(2) + 'px';
-    el.style.borderRadius = Math.min(P.h / 2, 31).toFixed(2) + 'px';
-    el.style.transform = `translate3d(0,${P.y.toFixed(2)}px,0) scale(${P.s.toFixed(4)})`;
+    el.style.transform = P.s === 1 && !P.y ? 'none' : `translate3d(0,${P.y.toFixed(2)}px,0) scale(${Math.max(.02, P.s).toFixed(4)})`;
+    el.style.opacity = Math.max(0, Math.min(1, (P.s - .08) / .22));
   }
-  function sampai() { Object.assign(P, T); for (const k in V) V[k] = 0; raf = 0; gambar(); if (tahap === 'hilang') el.classList.remove('turun'); }
+  function sampai() { Object.assign(P, T); V.s = V.y = 0; raf = 0; gambar(); if (!terbuka) el.classList.remove('turun'); }
   function bingkai(t) {
     const dt = Math.min(.034, Math.max(.001, (t - lalu) / 1000)) / 4; lalu = t;
     for (let i = 0; i < 4; i++) for (const k in P) { V[k] += (-kaku * (P[k] - T[k]) - redam * V[k]) * dt; P[k] += V[k] * dt; }
-    let gerak = false;
-    for (const k in P) { const e = k === 's' ? .0006 : .05; if (Math.abs(P[k] - T[k]) > e || Math.abs(V[k]) > e * 12) { gerak = true; break; } }
-    if (!gerak || (tahap === 'hilang' && P.y < T.y + 4)) return sampai(); // sudah di luar layar
+    if (terbuka ? Math.abs(P.s - 1) < .0005 && Math.abs(V.s) < .01 && Math.abs(P.y) < .05 : P.s < .09) return sampai();
     gambar(); raf = requestAnimationFrame(bingkai);
   }
-  function ke(tujuan, k, r) {
-    Object.assign(T, tujuan); kaku = k; redam = r;
+  function mulai() {
     if (document.hidden || window.matchMedia('(prefers-reduced-motion:reduce)').matches) { cancelAnimationFrame(raf); return sampai(); }
     if (!raf) { lalu = performance.now() - 16; raf = requestAnimationFrame(bingkai); }
   }
-  function buka() {
-    bersihkanJadwal(); tahap = 'buka'; el.classList.add('lebar'); ke({ ...ukuran, y: 0, s: 1 }, 210, 22);
-    if (!tetapKini && !ditekan) nanti(kecilkan, LAMA_BUKA);
+  const jadwal = ms => { clearTimeout(jam); if (!tetapKini) jam = setTimeout(tutup, ms); };
+  function tutup() {
+    clearTimeout(jam); if (!terbuka) return;
+    terbuka = tetapKini = false; T.s = .04; T.y = -26; kaku = 250; redam = 30; mulai();
   }
-  function kecilkan() { bersihkanJadwal(); tahap = 'kecil'; el.classList.remove('lebar'); ke({ ...KECIL, y: 0, s: 1 }, 190, 25); if (!menetap) nanti(naik, LAMA_KECIL + 400); }
-  function naik() { bersihkanJadwal(); tahap = 'hilang'; tetapKini = false; el.classList.remove('lebar'); ke({ ...KECIL, y: atasLayar(), s: 1 }, 130, 23); }
 
-  let menetap = false, ditekan = false, tekanLama = 0, yAwal = 0;
   function pasang() {
     if (el) return;
     rel = document.createElement('div'); rel.id = 'pulauRel'; rel.className = 'no-print';
     el = document.createElement('div'); el.id = 'pulau'; el.setAttribute('aria-hidden', 'true'); rel.append(el);
     suara = document.createElement('div'); suara.id = 'pulauSuara'; suara.setAttribute('role', 'status'); suara.setAttribute('aria-live', 'polite');
     document.body.append(rel, suara);
+    let y0 = null;
     el.addEventListener('mousedown', e => e.preventDefault()); // keyboard tetap terbuka
     el.addEventListener('click', e => e.stopPropagation());
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
-    el.addEventListener('pointerdown', e => {
-      try { el.setPointerCapture(e.pointerId); } catch (x) {}
-      ditekan = true; yAwal = e.clientY; bersihkanJadwal();
-      if (tahap === 'kecil') { ke({ s: 1.07 }, 320, 24); if (adaIsi) tekanLama = setTimeout(buka, 320); }
+    el.addEventListener('pointerdown', e => { if (!terbuka) return; try { el.setPointerCapture(e.pointerId); } catch (x) {} y0 = e.clientY; clearTimeout(jam); });
+    el.addEventListener('pointermove', e => {
+      if (y0 === null) return;
+      const d = e.clientY - y0;
+      if (d < -18) { y0 = null; tutup(); } else if (!raf) { P.y = d < 0 ? d : d * .15; gambar(); }
     });
-    el.addEventListener('pointermove', e => { if (ditekan && e.clientY - yAwal < -20) { ditekan = false; clearTimeout(tekanLama); tetapKini = false; if (menetap) kecilkan(); else naik(); } });
-    const lepas = () => {
-      if (!ditekan) return;
-      ditekan = false; clearTimeout(tekanLama);
-      if (tahap === 'buka') { if (!tetapKini) nanti(kecilkan, LAMA_BUKA); }
-      else if (tahap === 'kecil') { ke({ s: 1 }, 260, 24); if (!menetap) nanti(naik, LAMA_KECIL); }
-    };
-    el.addEventListener('pointerup', lepas); el.addEventListener('pointercancel', lepas);
+    el.addEventListener('pointerup', e => { if (y0 === null) return; const ketuk = Math.abs(e.clientY - y0) < 6; y0 = null; if (ketuk) tutup(); else { mulai(); jadwal(2500); } });
+    el.addEventListener('pointercancel', () => { if (y0 === null) return; y0 = null; mulai(); jadwal(2500); });
     const vv = window.visualViewport;
-    const ikut = () => { if (tahap !== 'hilang') rel.style.setProperty('--pl-vv', Math.max(0, Math.round(vv.offsetTop)) + 'px'); };
+    const ikut = () => { if (terbuka) rel.style.setProperty('--pl-vv', Math.max(0, Math.round(vv.offsetTop)) + 'px'); };
     if (vv) { vv.addEventListener('scroll', ikut); vv.addEventListener('resize', ikut); }
   }
 
@@ -2256,51 +2241,36 @@ const Pulau = (() => {
   }
 
   function tampil({ jenis = 'hijau', teks = '', judul = '', foto, inisial = '', tetap = false } = {}) {
-    pasang(); bersihkanJadwal();
-    const buatIkon = () => {
-      const ikon = document.createElement('div'); ikon.className = 'pl-ikon';
-      if (foto !== undefined) {
-        ikon.textContent = inisial;
-        if (foto) { const g = new Image(); g.alt = ''; g.draggable = false; g.onload = () => ikon.replaceChildren(g); g.src = foto; }
-      } else ikon.innerHTML = IKON[jenis];
-      return ikon;
-    };
-    adaIsi = !!(judul || teks); tetapKini = tetap;
-    terakhir = [judul, teks].filter(Boolean).join(' ');
-    suara.textContent = terakhir || 'Tersimpan';
-    const sudah = tahap !== 'hilang';
-    [...el.children].forEach(x => { if (sudah) { x.classList.add('lama'); setTimeout(() => x.remove(), 180); } else x.remove(); });
-    const kecil = document.createElement('div'); kecil.className = 'pl-kecil'; kecil.style.setProperty('--pl-warna', WARNA[jenis]);
-    const titik = document.createElement('div'); titik.className = 'pl-titik'; kecil.append(buatIkon(), titik); el.append(kecil);
-    if (adaIsi) {
-      const isi = document.createElement('div'); isi.className = 'pl-isi'; isi.style.setProperty('--pl-warna', WARNA[jenis]);
-      const k = document.createElement('div'); k.className = 'pl-teks';
-      if (judul) { const b = document.createElement('b'); b.textContent = judul; k.append(b); }
-      if (teks && judul) { const s = document.createElement('small'); s.textContent = teks; k.append(s); } else if (teks) k.append(teks);
-      isi.append(buatIkon(), k);
-      isi.style.maxWidth = Math.min(window.innerWidth - 20, 430) + 'px'; el.append(isi);
-      const w = Math.min(window.innerWidth - 20, Math.ceil(isi.offsetWidth) + 1);
-      isi.style.width = w + 'px'; // baris tidak berubah selama kapsul membuka
-      ukuran = { w, h: Math.max(56, Math.ceil(isi.offsetHeight)) };
-      isi.style.height = ukuran.h + 'px';
-    }
+    pasang();
+    if (!judul && !teks) teks = 'Tersimpan';
+    tetapKini = tetap; terakhir = [judul, teks].filter(Boolean).join(' '); suara.textContent = terakhir;
+    lama = terakhir.length > 80 ? LAMA_PANJANG : LAMA;
+    [judul, teks] = [judul, teks].map(x => String(x).replace(/Rp\. (?=\d)/g, 'Rp.\u00a0')); // Rp. dan angkanya tidak terpisah baris
+    const isi = document.createElement('div'); isi.className = 'pl-isi' + (terbuka ? ' ganti' : ''); isi.style.setProperty('--pl-warna', WARNA[jenis]);
+    const ikon = document.createElement('div'); ikon.className = 'pl-ikon';
+    const bulat = document.createElement('div'); bulat.className = 'pl-bulat';
+    if (foto !== undefined) {
+      bulat.textContent = inisial;
+      if (foto) { const g = new Image(); g.alt = ''; g.draggable = false; g.onload = () => bulat.replaceChildren(g); g.src = foto; }
+    } else bulat.innerHTML = IKON[jenis];
+    const logo = document.createElement('span'); logo.className = 'pl-logo'; logo.innerHTML = LOGO; ikon.append(bulat, logo);
+    const k = document.createElement('div'); k.className = 'pl-teks';
+    const w = document.createElement('time'); w.textContent = 'Baru saja'; k.append(w);
+    if (judul) { const b = document.createElement('b'); b.textContent = judul; k.append(b); }
+    if (teks && judul) { const s = document.createElement('small'); s.textContent = teks; k.append(s); } else if (teks) k.append(teks);
+    isi.append(ikon, k); el.replaceChildren(isi);
     rel.style.setProperty('--pl-vv', Math.max(0, Math.round(window.visualViewport?.offsetTop || 0)) + 'px');
-    el.classList.add('turun');
-    if (sudah) { if (adaIsi) buka(); else kecilkan(); return; }
-    el.classList.remove('lebar');
-    if (!raf) { Object.assign(P, KECIL, { y: atasLayar(), s: 1 }); gambar(); }
-    tahap = 'kecil'; ke({ ...KECIL, y: 0, s: 1 }, 150, 22);
-    if (adaIsi) nanti(buka, 520); else nanti(naik, 1900);
+    if (!terbuka && !raf) { P.s = .1; P.y = -6; V.s = V.y = 0; }
+    terbuka = true; el.classList.add('turun'); T.s = 1; T.y = 0; kaku = 150; redam = 19;
+    gambar(); mulai(); jadwal(lama);
   }
-  function tutup() { if (el && tahap !== 'hilang') naik(); }
   return {
     tampil, tutup, rapikan,
-    menetap: v => { menetap = v; }, // kapsul kecil tetap di atas selama halaman masuk terbuka
     hijau: (teks, judul = '') => tampil({ jenis: 'hijau', teks, judul }),
     info: teks => tampil({ jenis: 'info', teks: rapikan(teks) }),
     gagal(teks) { const t = rapikan(teks); tampil({ jenis: jenisDari(t), teks: t, tetap: /sudah berakhir|keluar otomatis/i.test(t) }); },
     centang: () => tampil({ jenis: 'hijau' }),
-    get teks() { return tahap !== 'hilang' ? terakhir : ''; }
+    get teks() { return terbuka ? terakhir : ''; }
   };
 })();
 </script>
@@ -4751,7 +4721,7 @@ function openNotifikasiSlidePage() {
 }
 
 function setLoginError(msg) {
-  if (msg) Pulau.gagal(msg); else if (!LoginUsap.terbuka) Pulau.tutup();
+  if (msg) Pulau.gagal(msg); else Pulau.tutup();
 }
 
 
@@ -8187,12 +8157,6 @@ body.is-login-mode::before{display:none!important}
 body.is-login-mode #appShell{overflow:hidden!important}
 @media (min-width:768px){#modalLoginForm.modal-backdrop-clean{max-width:540px!important}}
 @media (prefers-reduced-motion:reduce){.lu-halaman .lu-g,.lu-kerlip i{animation:none!important}}
-
-/* kapsul kaca bening; di HP yang tidak mendukung kaca memakai putih */
-#pulau{background:rgba(255,255,255,.93);color:#0B1220;box-shadow:0 8px 22px rgba(6,42,26,.18)}
-#pulau::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 .8px rgba(255,255,255,.8),inset 0 1px 1px #fff}
-#pulau .pl-teks small{color:#1F2937}
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#pulau{background:rgba(255,255,255,.4);-webkit-backdrop-filter:blur(14px) saturate(1.7);backdrop-filter:blur(14px) saturate(1.7)}}
 </style>
 <script id="login-usap-js">
 /* ==================== LOGIN USAP KE ATAS ====================
@@ -8244,11 +8208,11 @@ const LoginUsap = (() => {
     const b = m.classList.contains('is-open');
     if (b === buka) return;
     buka = b; isi.inert = !b;
-    if (b) { Pulau.menetap(true); setTimeout(() => { if (buka && !Pulau.teks) ajak(); }, diam() ? 0 : 260); }
+    if (b) { setTimeout(() => { if (buka && !Pulau.teks) ajak(); }, diam() ? 0 : 260); }
     else {
       if (mengetik()) document.activeElement.blur();
       sembunyikan();
-      Pulau.menetap(false); Pulau.tutup();
+      Pulau.tutup();
     }
     ke(b ? 1 : 0, kecLepas); kecLepas = 0;
   }
